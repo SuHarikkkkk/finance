@@ -1,0 +1,93 @@
+### Расширение VS Code «REST Client»: нажмите «Send Request» над запросом
+@host = http://localhost:3000
+
+### Проверка соединения с БД
+GET {{host}}/health
+
+### Статьи (системные уже созданы схемой)
+GET {{host}}/api/articles
+
+### Счета
+POST {{host}}/api/accounts
+Content-Type: application/json
+
+{ "account_name": "Дебетовая карта", "account_kind": "bank", "opening_balance": "50000" }
+
+###
+POST {{host}}/api/accounts
+Content-Type: application/json
+
+{ "account_name": "Наличные", "account_kind": "cash", "opening_balance": "3000" }
+
+###
+GET {{host}}/api/accounts
+
+### Операции: факт-расход (article_id и account_id смотрите в ответах выше)
+POST {{host}}/api/operations
+Content-Type: application/json
+
+{
+  "operation_type": "expense", "operation_status": "fact",
+  "article_id": 1, "account_id": 1,
+  "operation_amount": "1250.50", "operation_date": "2026-12-05",
+  "operation_comment": "Продукты"
+}
+
+### Операции: план (счёт не обязателен)
+POST {{host}}/api/operations
+Content-Type: application/json
+
+{
+  "operation_type": "expense", "operation_status": "plan",
+  "article_id": 1, "operation_amount": "20000", "operation_date": "2026-12-10"
+}
+
+###
+GET {{host}}/api/operations?from=2026-12-01&to=2026-12-31&status=fact
+
+###
+PATCH {{host}}/api/operations/1
+Content-Type: application/json
+
+{ "operation_amount": "1300", "operation_comment": "Продукты (уточнено)" }
+
+###
+DELETE {{host}}/api/operations/1
+
+### Перевод между счетами
+POST {{host}}/api/transfers
+Content-Type: application/json
+
+{
+  "from_account_id": 1, "to_account_id": 2,
+  "operation_amount": "5000", "operation_date": "2026-12-05",
+  "operation_comment": "Снял наличные"
+}
+
+### Кредитная карта
+POST {{host}}/api/credit-cards
+Content-Type: application/json
+
+{
+  "account_name": "Кредитка", "credit_limit": "100000",
+  "grace_period_days": 55, "statement_day": 25,
+  "interest_rate": "29.9", "current_debt": "0"
+}
+
+###
+GET {{host}}/api/credit-cards
+
+### Покупка по карте (расход со счёта-карты; лимит проверяется)
+POST {{host}}/api/operations
+Content-Type: application/json
+
+{
+  "operation_type": "expense", "article_id": 1, "account_id": 3,
+  "operation_amount": "8000", "operation_date": "2026-12-06"
+}
+
+### Погашение карты со счёта (не расход)
+POST {{host}}/api/credit-cards/3/repay
+Content-Type: application/json
+
+{ "from_account_id": 1, "operation_amount": "3000", "operation_date": "2026-12-07" }
