@@ -1,0 +1,357 @@
+/* ---------- Панель управления таблицы бюджета ---------- */
+.budget-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.scale-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.toolbar-label {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.segmented-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.seg-btn {
+  height: 32px;
+  padding: 0 14px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.seg-btn:hover:not(.is-active) {
+  background: var(--bg-subtle);
+  border-color: var(--border-strong);
+  color: var(--text-main);
+}
+
+.seg-btn.is-active {
+  color: #ffffff;
+  background: var(--accent);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+
+.readonly-hint {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  border-radius: 4px;
+  padding: 4px 10px;
+}
+
+.budget-right-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.period-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.period-range-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius);
+  padding: 5px 10px;
+  white-space: nowrap;
+}
+
+/* ---------- Главная таблица бюджета ---------- */
+.budget-table-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+  overflow: hidden;
+}
+
+.budget-table-scroll {
+  width: 100%;
+  overflow-x: auto;
+  position: relative;
+}
+
+.budget-table {
+  width: max-content;
+  min-width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.budget-table th,
+.budget-table td {
+  padding: 7px 10px;
+  border-right: 1px solid var(--border-light);
+  border-bottom: 1px solid var(--border-light);
+  white-space: nowrap;
+}
+
+/* Первая колонка «Статья» закреплена слева */
+.col-article {
+  position: sticky;
+  left: 0;
+  z-index: 15;
+  width: 240px;
+  min-width: 240px;
+  max-width: 240px;
+  text-align: left;
+  background: var(--bg-surface);
+  border-right: 1px solid var(--border-color) !important;
+}
+
+thead .col-article {
+  z-index: 25;
+  background: var(--bg-subtle);
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+/* Текущий период (синяя рамка и закрепление сразу после колонки «Статья») */
+.is-current-period-col {
+  position: sticky;
+  z-index: 12;
+  background-color: #fbfdff;
+}
+
+thead .is-current-period-col {
+  z-index: 22;
+}
+
+/* Левая и правая границы синей рамки текущего периода */
+.current-period-left {
+  border-left: 2px solid var(--accent) !important;
+}
+
+.current-period-right {
+  border-right: 2px solid var(--accent) !important;
+}
+
+thead tr:first-child th.is-current-period-col {
+  border-top: 2px solid var(--accent) !important;
+  background-color: var(--accent-soft);
+  color: var(--accent-hover);
+}
+
+tfoot tr:last-child td.is-current-period-col {
+  border-bottom: 2px solid var(--accent) !important;
+}
+
+/* Разделитель между группами периодов */
+.period-group-end {
+  border-right: 1px solid var(--border-color) !important;
+}
+
+.period-header {
+  text-align: center;
+  font-weight: 600;
+  background: var(--bg-subtle);
+  color: var(--text-main);
+}
+
+.period-header.is-locked-period {
+  color: var(--text-muted);
+}
+
+.period-subdates {
+  display: block;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.subcol-header {
+  width: 96px;
+  min-width: 96px;
+  text-align: right;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: var(--bg-subtle);
+}
+
+/* Строки-заголовки секций «Доходы» и «Расходы» */
+.row-section-banner td {
+  background: var(--bg-group-row) !important;
+  font-weight: 600;
+  color: var(--text-main);
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+/* Родительские и дочерние статьи */
+.row-parent-article .col-article {
+  font-weight: 500;
+}
+
+.row-child-article .col-article {
+  padding-left: 26px;
+  color: var(--text-secondary);
+  position: sticky;
+}
+
+.row-child-article .col-article::before {
+  content: "└";
+  position: absolute;
+  left: 12px;
+  color: var(--border-strong);
+  font-size: 12px;
+}
+
+.article-name-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.article-tag-system {
+  font-size: 11px;
+  color: var(--text-muted);
+  background: var(--bg-muted);
+  border-radius: 3px;
+  padding: 0 5px;
+}
+
+/* Числовые ячейки План / Факт / Отклонение */
+.num-cell {
+  text-align: right;
+  width: 96px;
+  min-width: 96px;
+}
+
+.editable-cell {
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+
+.editable-cell:hover {
+  background-color: var(--accent-soft) !important;
+}
+
+.editable-cell.is-selected {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  background-color: var(--accent-soft) !important;
+}
+
+.locked-cell {
+  color: var(--text-muted);
+  cursor: not-allowed;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 6px,
+    rgba(148, 163, 184, 0.06) 6px,
+    rgba(148, 163, 184, 0.06) 12px
+  );
+}
+
+.readonly-scale-cell {
+  cursor: default;
+}
+
+.future-empty {
+  color: var(--text-muted);
+}
+
+/* Подсветка отклонения (План − Факт) */
+.dev-good {
+  background-color: var(--success-bg) !important;
+  color: var(--success);
+  font-weight: 600;
+}
+
+.dev-bad {
+  background-color: var(--danger-bg) !important;
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.dev-neutral {
+  color: var(--text-muted);
+}
+
+/* Итоговые строки и баланс */
+.row-subtotal td {
+  background: var(--bg-total-row) !important;
+  font-weight: 600;
+}
+
+.row-balance td {
+  background: var(--bg-balance-row) !important;
+  font-weight: 700;
+  border-top: 1px solid var(--border-color);
+}
+
+.row-reconcile td {
+  background: var(--bg-subtle) !important;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.reconcile-cell {
+  text-align: center;
+}
+
+.reconcile-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.reconcile-label.is-disabled {
+  cursor: not-allowed;
+  color: var(--text-muted);
+}
+
+.reconcile-checkbox {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--accent);
+  cursor: inherit;
+}
+
+/* Подсказка под таблицей */
+.budget-legend {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
