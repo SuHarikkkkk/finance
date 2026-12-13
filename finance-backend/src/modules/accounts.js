@@ -1,6 +1,12 @@
 import { Router } from 'express';
+<<<<<<< HEAD
 import { pool } from '../db.js';
 import { Validator } from '../validate.js';
+=======
+import { pool, withTx } from '../db.js';
+import { Validator, paramId } from '../validate.js';
+import { HttpError } from '../errors.js';
+>>>>>>> 0a1786520ddc7cc6b967f882bc78ab39ce635f76
 import { wrap } from '../wrap.js';
 
 // Минимальный справочник счетов и статей — нужен, чтобы вводить операции.
@@ -30,6 +36,38 @@ accountsRouter.get('/', wrap(async (_req, res) => {
   res.json(rows);
 }));
 
+<<<<<<< HEAD
+=======
+accountsRouter.delete('/:id', wrap(async (req, res) => {
+  const id = paramId(req.params.id);
+  await withTx(async (c) => {
+    const { rows: found } = await c.query(
+      'SELECT account_id, account_name FROM account WHERE account_id = $1 FOR UPDATE',
+      [id],
+    );
+    if (!found.length) {
+      throw new HttpError(404, 'Счёт не найден');
+    }
+
+    const { rows: ops } = await c.query(
+      `SELECT 1 FROM operation
+        WHERE account_id = $1 OR counterpart_account_id = $1
+        LIMIT 1`,
+      [id],
+    );
+    if (ops.length) {
+      throw new HttpError(
+        409,
+        `Нельзя удалить счёт «${found[0].account_name}»: по нему уже есть операции или переводы. Сначала удалите связанные операции.`,
+      );
+    }
+
+    await c.query('DELETE FROM account WHERE account_id = $1', [id]);
+  });
+  res.status(204).end();
+}));
+
+>>>>>>> 0a1786520ddc7cc6b967f882bc78ab39ce635f76
 export const articlesRouter = Router();
 
 articlesRouter.get('/', wrap(async (_req, res) => {
@@ -38,4 +76,8 @@ articlesRouter.get('/', wrap(async (_req, res) => {
        FROM article WHERE NOT is_archived ORDER BY article_type, sort_order, article_name`,
   );
   res.json(rows);
+<<<<<<< HEAD
 }));
+=======
+}));
+>>>>>>> 0a1786520ddc7cc6b967f882bc78ab39ce635f76

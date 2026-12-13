@@ -6,7 +6,11 @@ services:
       POSTGRES_PASSWORD: finance
       POSTGRES_DB: finance
     ports:
+<<<<<<< HEAD
       - "5432:5432"
+=======
+    - "5433:5432"
+>>>>>>> 0a1786520ddc7cc6b967f882bc78ab39ce635f76
     volumes:
       - pgdata:/var/lib/postgresql/data
       # схема применяется один раз, при первом создании тома
