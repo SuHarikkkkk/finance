@@ -45,27 +45,6 @@ window.DepositsSection = (() => {
   const calcDatesById = {};
   const datePickerOpenById = {};
 
-  function formatDateRu(isoDate) {
-    if (!isoDate || typeof isoDate !== 'string') return '—';
-    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate.trim());
-    if (!match) return isoDate;
-    return `${match[3]}.${match[2]}.${match[1]}`;
-  }
-
-  function moneyToCents(val) {
-    const res = normalizeMoneyInput(String(val ?? '0'), { allowZero: true });
-    if (!res.ok) return Math.round((Number(val) || 0) * 100);
-    const [w, f = ''] = res.value.split('.');
-    return Number(w) * 100 + Number(f.padEnd(2, '0').slice(0, 2));
-  }
-
-  function centsToMoney(cents) {
-    const n = Math.round(Number(cents) || 0);
-    const sign = n < 0 ? '-' : '';
-    const abs = Math.abs(n);
-    return `${sign}${Math.floor(abs / 100)}.${String(abs % 100).padStart(2, '0')}`;
-  }
-
   function calcDaysBetweenISO(fromIso, toIso) {
     if (!fromIso || !toIso) return 0;
     const [fy, fm, fd] = String(fromIso).split('-').map(Number);
@@ -177,9 +156,9 @@ window.DepositsSection = (() => {
 
       const preview = previewsById[dep.account_id];
       const accruedText = preview
-        ? `${formatExactMoney(preview.total_interest)} ₽ (на ${formatDateRu(preview.as_of)})`
+        ? `${formatExactMoney(preview.total_interest)} ₽ (на ${preview.as_of})`
         : dep.interest_accrued_until
-          ? `Начислено до ${formatDateRu(dep.interest_accrued_until)}`
+          ? `Начислено до ${dep.interest_accrued_until}`
           : 'Не начислялись';
 
       const daysSinceOpen = calcDaysBetweenISO(dep.open_date, todayIso);
@@ -189,8 +168,8 @@ window.DepositsSection = (() => {
       meta.appendChild(createEl('div', '', `Ставка: ${dep.deposit_rate}% годовых`));
 
       const openBlock = createEl('div', '');
-      openBlock.appendChild(createEl('div', '', `Открыт: ${formatDateRu(dep.open_date)}`));
-      openBlock.appendChild(createEl('div', 'muted-text', `Сегодня: ${formatDateRu(todayIso)}`));
+      openBlock.appendChild(createEl('div', '', `Открыт: ${dep.open_date}`));
+      openBlock.appendChild(createEl('div', 'muted-text', `Сегодня: ${todayIso}`));
       openBlock.appendChild(createEl('div', 'muted-text', `Прошло с открытия: ${daysSinceOpen} дн.`));
       meta.appendChild(openBlock);
 
@@ -198,21 +177,7 @@ window.DepositsSection = (() => {
         createEl('div', '', `Срок: ${dep.term_months ? `${dep.term_months} мес.` : 'бессрочный'}`)
       );
       meta.appendChild(createEl('div', '', `Капитализация: ${dep.capitalization}`));
-
-      const interestBlock = createEl('div', '');
-      interestBlock.appendChild(createEl('div', '', `Проценты: ${accruedText}`));
-      if (preview) {
-        const projectedCents = moneyToCents(dep.balance) + moneyToCents(preview.total_interest);
-        interestBlock.appendChild(
-          createEl(
-            'div',
-            'muted-text',
-            `Итоговый баланс (на ${formatDateRu(preview.as_of)}): ${formatExactMoney(centsToMoney(projectedCents))} ₽`
-          )
-        );
-      }
-      meta.appendChild(interestBlock);
-
+      meta.appendChild(createEl('div', '', `Проценты: ${accruedText}`));
       tile.appendChild(meta);
 
       if (dep.status === 'active') {
