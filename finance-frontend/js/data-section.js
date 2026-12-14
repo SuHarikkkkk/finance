@@ -82,18 +82,22 @@ window.DataSection = (() => {
 
   function setBackendBadge(online) {
     state.backendOnline = online;
+    if (!dom.backendStatusBadge) return;
     dom.backendStatusBadge.classList.toggle('is-online', online);
     dom.backendStatusBadge.classList.toggle('is-offline', !online);
-    dom.backendStatusBadge.textContent = online ? 'API: подключён (:3000)' : 'API: нет связи';
   }
 
   function renderDiagnostics() {
     const session = window.AuthService ? window.AuthService.getSession() : null;
-    dom.diagUserEmail.textContent = session?.email || '—';
-    const cryptoOk = window.CryptoStore && window.CryptoStore.isAvailable();
-    dom.diagCryptoStatus.textContent = cryptoOk ? 'Активно (localStorage)' : 'Недоступно';
-    dom.diagHistoryCount.textContent = `${state.undoStack.length} / ${state.redoStack.length} (макс. ${MAX_HISTORY_STEPS})`;
-    dom.diagApiUrl.textContent = window.ApiClient.getBaseUrl();
+    if (dom.diagUserEmail) {
+      dom.diagUserEmail.textContent = session?.email || '—';
+    }
+    if (dom.diagHistoryCount) {
+      dom.diagHistoryCount.textContent = `${state.undoStack.length} / ${state.redoStack.length} (макс. ${MAX_HISTORY_STEPS})`;
+    }
+    if (dom.diagApiUrl) {
+      dom.diagApiUrl.textContent = window.ApiClient.getBaseUrl();
+    }
   }
 
   async function handleDeleteAccount(account, buttonEl) {

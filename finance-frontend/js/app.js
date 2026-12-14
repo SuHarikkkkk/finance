@@ -16,6 +16,8 @@
   window.AuthView.init();
   window.BudgetView.init();
   window.TransferModal.init();
+  window.CreditCardsSection?.init();
+  window.DepositsSection?.init();
   window.DataSection.init();
 
   // Переключение вкладок главного меню

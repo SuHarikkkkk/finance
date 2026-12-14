@@ -12,81 +12,82 @@
 <body>
   <main id="app" class="app-shell">
     <!-- Экран входа / регистрации -->
-    <section id="auth-screen" class="auth-card" aria-labelledby="auth-title">
-      <div class="auth-header">
-        <span class="brand-badge">Личные финансы</span>
-        <h1 id="auth-title" class="auth-title">Вход</h1>
-        <p id="auth-subtitle" class="auth-subtitle">Введите почту и пароль для доступа к учётной записи</p>
-      </div>
-
-      <form id="auth-form" class="auth-form" novalidate>
-        <div class="field-group">
-          <label for="email-input" class="field-label">Почта</label>
-          <input
-            id="email-input"
-            name="email"
-            type="email"
-            class="text-input"
-            placeholder="name@example.com"
-            autocomplete="email"
-            required
-          />
-          <span id="email-error" class="field-error" role="alert"></span>
+    <div id="auth-screen" class="auth-screen">
+      <section class="auth-card" aria-labelledby="auth-title">
+        <div class="auth-header">
+          <span class="brand-badge">Личные финансы</span>
+          <h1 id="auth-title" class="auth-title">Вход</h1>
+          <p id="auth-subtitle" class="auth-subtitle">Введите почту и пароль для доступа к учётной записи</p>
         </div>
 
-        <div class="field-group">
-          <label for="password-input" class="field-label">Пароль</label>
-          <div class="password-wrapper">
+        <form id="auth-form" class="auth-form" novalidate>
+          <div class="field-group">
+            <label for="email-input" class="field-label">Почта</label>
             <input
-              id="password-input"
-              name="password"
-              type="password"
-              class="text-input password-input"
-              placeholder="Введите пароль"
-              autocomplete="current-password"
+              id="email-input"
+              name="email"
+              type="email"
+              class="text-input"
+              placeholder="name@example.com"
+              autocomplete="email"
               required
             />
-            <button
-              id="toggle-password-btn"
-              type="button"
-              class="eye-btn"
-              aria-label="Показать пароль"
-              aria-pressed="false"
-              title="Показать или скрыть пароль"
-            >
-              <svg id="eye-open" class="eye-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                <path d="M1.5 12s4-7 10.5-7 10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12Z" />
-                <circle cx="12" cy="12" r="3" />
-              </svg>
-              <svg id="eye-closed" class="eye-icon hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                <path d="M3 3l18 18" />
-                <path d="M10.6 5.2A11.2 11.2 0 0 1 12 5c6.5 0 10.5 7 10.5 7a18.2 18.2 0 0 1-3.2 4.3" />
-                <path d="M6.6 6.7A18.5 18.5 0 0 0 1.5 12s4 7 10.5 7a10.6 10.6 0 0 0 5.3-1.4" />
-                <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
-              </svg>
-            </button>
+            <span id="email-error" class="field-error" role="alert"></span>
           </div>
-          <span id="password-error" class="field-error" role="alert"></span>
+
+          <div class="field-group">
+            <label for="password-input" class="field-label">Пароль</label>
+            <div class="password-wrapper">
+              <input
+                id="password-input"
+                name="password"
+                type="password"
+                class="text-input password-input"
+                placeholder="Введите пароль"
+                autocomplete="current-password"
+                required
+              />
+              <button
+                id="toggle-password-btn"
+                type="button"
+                class="eye-btn"
+                aria-label="Показать пароль"
+                aria-pressed="false"
+                title="Показать или скрыть пароль"
+              >
+                <svg id="eye-open" class="eye-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <path d="M1.5 12s4-7 10.5-7 10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12Z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+                <svg id="eye-closed" class="eye-icon hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <path d="M3 3l18 18" />
+                  <path d="M10.6 5.2A11.2 11.2 0 0 1 12 5c6.5 0 10.5 7 10.5 7a18.2 18.2 0 0 1-3.2 4.3" />
+                  <path d="M6.6 6.7A18.5 18.5 0 0 0 1.5 12s4 7 10.5 7a10.6 10.6 0 0 0 5.3-1.4" />
+                  <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
+                </svg>
+              </button>
+            </div>
+            <span id="password-error" class="field-error" role="alert"></span>
+          </div>
+
+          <div id="form-alert" class="form-alert hidden" role="alert"></div>
+
+          <button id="submit-btn" type="submit" class="primary-btn">
+            Войти
+          </button>
+        </form>
+
+        <div class="auth-footer">
+          <span id="switch-prompt">Ещё нет аккаунта?</span>
+          <button id="switch-mode-btn" type="button" class="link-btn">
+            Зарегистрироваться
+          </button>
         </div>
-
-        <div id="form-alert" class="form-alert hidden" role="alert"></div>
-
-        <button id="submit-btn" type="submit" class="primary-btn">
-          Войти
-        </button>
-      </form>
-
-      <div class="auth-footer">
-        <span id="switch-prompt">Ещё нет аккаунта?</span>
-        <button id="switch-mode-btn" type="button" class="link-btn">
-          Зарегистрироваться
-        </button>
-      </div>
-    </section>
+      </section>
+    </div>
 
     <!-- Рабочая область приложения -->
     <section id="workspace-screen" class="workspace-shell hidden" aria-label="Рабочая область">
-      <!-- Верхняя шапка (строго 7 разделов по вайфрейму) -->
       <header class="app-header">
         <div class="header-left">
           <div class="app-brand" title="Личные финансы">
@@ -99,6 +100,7 @@
           <nav id="main-nav" class="main-nav" aria-label="Разделы приложения">
             <button type="button" class="nav-tab is-active" data-section="budget">Бюджет</button>
             <button type="button" class="nav-tab" data-section="articles">Статьи</button>
+            <button type="button" class="nav-tab" data-section="credit-cards">Кредитки</button>
             <button type="button" class="nav-tab" data-section="deposits">Депозиты</button>
             <button type="button" class="nav-tab" data-section="loans">Займы</button>
             <button type="button" class="nav-tab" data-section="receivables">Мне должны</button>
@@ -109,38 +111,15 @@
 
         <div class="header-right">
           <div class="history-controls" role="group" aria-label="История изменений">
-            <button
-              id="undo-btn"
-              type="button"
-              class="toolbar-btn"
-              title="Отменить последнее действие (Ctrl+Z)"
-              disabled
-            >
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <path d="M9 14 4 9l5-5" />
-                <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
-              </svg>
+            <button id="undo-btn" type="button" class="toolbar-btn" title="Отменить последнее действие (Ctrl+Z)" disabled>
               <span>Отменить</span>
             </button>
-            <button
-              id="redo-btn"
-              type="button"
-              class="toolbar-btn"
-              title="Вернуть отменённое действие (Ctrl+Y)"
-              disabled
-            >
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <path d="m15 14 5-5-5-5" />
-                <path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13" />
-              </svg>
+            <button id="redo-btn" type="button" class="toolbar-btn" title="Вернуть отменённое действие (Ctrl+Y)" disabled>
               <span>Вернуть</span>
             </button>
           </div>
 
           <div id="save-indicator" class="save-indicator is-saved" role="status" aria-live="polite">
-            <svg id="save-icon-check" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-              <path d="M20 6 9 17l-5-5" />
-            </svg>
             <span id="save-status-text">Сохранено</span>
           </div>
 
@@ -153,7 +132,6 @@
         </div>
       </header>
 
-      <!-- Контейнер активного раздела -->
       <div class="workspace-body">
         <!-- Раздел 1: Главная таблица бюджета -->
         <section id="section-budget" class="budget-view" aria-label="Главная таблица бюджета">
@@ -176,13 +154,9 @@
               </button>
 
               <div class="period-nav" role="group" aria-label="Навигация по периодам">
-                <button id="prev-period-btn" type="button" class="toolbar-btn" title="Предыдущий период">
-                  ← Раньше
-                </button>
+                <button id="prev-period-btn" type="button" class="toolbar-btn" title="Предыдущий период">← Раньше</button>
                 <span id="period-range-label" class="period-range-label"></span>
-                <button id="next-period-btn" type="button" class="toolbar-btn" title="Следующий период">
-                  Позже →
-                </button>
+                <button id="next-period-btn" type="button" class="toolbar-btn" title="Следующий период">Позже →</button>
               </div>
             </div>
           </div>
@@ -196,11 +170,220 @@
               </table>
             </div>
           </div>
+        </section>
 
-          <div class="budget-legend">
-            <span>Закреплены: колонка «Статья» и текущий период (синяя рамка).</span>
-            <span>Двойной клик по ячейке «План» или «Факт» — ввод суммы (доступен и для родительских статей); клик — подробности.</span>
-            <span>Период со значком 🔒 сверен, его ячейки заблокированы. Отклонение = План − Факт (для расходов зелёный = экономия, для доходов — наоборот).</span>
+        <!-- Раздел: Кредитные карты -->
+        <section id="section-credit-cards" class="hidden" aria-label="Кредитные карты">
+          <div class="section-header-bar">
+            <div>
+              <h2 class="section-title">Кредитные карты</h2>
+              <p class="section-subtitle">Задолженность, беспроцентный период, даты погашения и внесение платежей</p>
+            </div>
+            <div class="topbar-actions">
+              <span id="cc-backend-status-badge" class="status-pill is-offline">API: проверка…</span>
+              <button id="refresh-cc-section-btn" type="button" class="toolbar-btn">Обновить</button>
+            </div>
+          </div>
+
+          <div id="cc-connection-banner" class="info-banner hidden" role="status"></div>
+
+          <div class="data-grid">
+            <div class="data-col-main">
+              <div class="panel-card">
+                <div class="panel-head-inline">
+                  <h3 class="panel-title">Список кредитных карт</h3>
+                  <span id="cc-total-debt" class="muted-inline"></span>
+                </div>
+                <div id="cc-cards-list" class="finance-cards-stack">
+                  <p class="muted-text">Загрузка карт…</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="data-col-side">
+              <div class="panel-card">
+                <h3 class="panel-title">Новая кредитная карта</h3>
+                <form id="create-cc-form" class="transfer-form" novalidate>
+                  <div class="field-group">
+                    <label for="cc-name-input" class="field-label">Название карты *</label>
+                    <input id="cc-name-input" type="text" maxlength="150" class="text-input" placeholder="Например: Кредитка Tinkoff" />
+                  </div>
+                  <div class="form-row-2">
+                    <div class="field-group">
+                      <label for="cc-limit-input" class="field-label">Кредитный лимит, ₽ *</label>
+                      <input id="cc-limit-input" type="text" class="text-input" placeholder="100000" />
+                    </div>
+                    <div class="field-group">
+                      <label for="cc-debt-input" class="field-label">Текущий долг, ₽</label>
+                      <input id="cc-debt-input" type="text" class="text-input" placeholder="0" />
+                    </div>
+                  </div>
+                  <div class="form-row-2">
+                    <div class="field-group">
+                      <label for="cc-grace-input" class="field-label">Грейс-период, дней *</label>
+                      <input id="cc-grace-input" type="number" min="0" max="365" class="text-input" value="55" />
+                    </div>
+                    <div class="field-group">
+                      <label for="cc-statement-day-input" class="field-label">День выписки (1–31) *</label>
+                      <input id="cc-statement-day-input" type="number" min="1" max="31" class="text-input" value="25" />
+                    </div>
+                  </div>
+                  <div class="field-group">
+                    <label for="cc-rate-input" class="field-label">Процентная ставка, %</label>
+                    <input id="cc-rate-input" type="text" class="text-input" value="0" />
+                  </div>
+                  <div id="cc-form-error" class="form-alert hidden" role="alert"></div>
+                  <div class="form-actions">
+                    <button id="submit-create-cc-btn" type="submit" class="primary-btn">Добавить карту</button>
+                  </div>
+                </form>
+              </div>
+
+              <div class="panel-card">
+                <h3 class="panel-title">Погашение задолженности</h3>
+                <form id="repay-cc-form" class="transfer-form" novalidate>
+                  <div class="field-group">
+                    <label for="repay-cc-card-select" class="field-label">Карта *</label>
+                    <select id="repay-cc-card-select" class="text-input"></select>
+                  </div>
+                  <div class="field-group">
+                    <label for="repay-cc-source-select" class="field-label">Счёт списания *</label>
+                    <select id="repay-cc-source-select" class="text-input"></select>
+                  </div>
+                  <div class="form-row-2">
+                    <div class="field-group">
+                      <label for="repay-cc-amount-input" class="field-label">Сумма, ₽ *</label>
+                      <input id="repay-cc-amount-input" type="text" class="text-input" placeholder="5000" />
+                    </div>
+                    <div class="field-group">
+                      <label for="repay-cc-date-input" class="field-label">Дата платежа *</label>
+                      <input id="repay-cc-date-input" type="date" class="text-input" />
+                    </div>
+                  </div>
+                  <div class="field-group">
+                    <label for="repay-cc-comment-input" class="field-label">Комментарий</label>
+                    <input id="repay-cc-comment-input" type="text" class="text-input" placeholder="Погашение по графику" />
+                  </div>
+                  <div id="repay-cc-error" class="form-alert hidden" role="alert"></div>
+                  <div class="form-actions">
+                    <button id="submit-repay-cc-btn" type="submit" class="primary-btn">Погасить</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Раздел: Депозиты -->
+        <section id="section-deposits" class="hidden" aria-label="Депозиты">
+          <div class="section-header-bar">
+            <div>
+              <h2 class="section-title">Депозиты</h2>
+              <p class="section-subtitle">Список вкладов, общий баланс, расчёт и начисление процентов, пополнение</p>
+            </div>
+            <div class="topbar-actions">
+              <span id="dep-backend-status-badge" class="status-pill is-offline">API: проверка…</span>
+              <button id="refresh-dep-section-btn" type="button" class="toolbar-btn">Обновить</button>
+            </div>
+          </div>
+
+          <div id="dep-connection-banner" class="info-banner hidden" role="status"></div>
+
+          <div class="data-grid">
+            <div class="data-col-main">
+              <div class="panel-card">
+                <div class="panel-head-inline">
+                  <h3 class="panel-title">Список вкладов</h3>
+                  <span id="dep-total-saved" class="muted-inline"></span>
+                </div>
+                <div id="dep-list" class="finance-cards-stack">
+                  <p class="muted-text">Загрузка депозитов…</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="data-col-side">
+              <div class="panel-card">
+                <h3 class="panel-title">Новый депозит</h3>
+                <form id="create-dep-form" class="transfer-form" novalidate>
+                  <div class="field-group">
+                    <label for="dep-name-input" class="field-label">Название вклада *</label>
+                    <input id="dep-name-input" type="text" maxlength="150" class="text-input" placeholder="Например: Пополняемый вклад" />
+                  </div>
+                  <div class="form-row-2">
+                    <div class="field-group">
+                      <label for="dep-amount-input" class="field-label">Сумма открытия, ₽ *</label>
+                      <input id="dep-amount-input" type="text" class="text-input" placeholder="50000" />
+                    </div>
+                    <div class="field-group">
+                      <label for="dep-rate-input" class="field-label">Ставка, % годовых *</label>
+                      <input id="dep-rate-input" type="text" class="text-input" placeholder="14.5" />
+                    </div>
+                  </div>
+                  <div class="form-row-2">
+                    <div class="field-group">
+                      <label for="dep-open-date-input" class="field-label">Дата открытия *</label>
+                      <input id="dep-open-date-input" type="date" class="text-input" />
+                    </div>
+                    <div class="field-group">
+                      <label for="dep-term-input" class="field-label">Срок, мес.</label>
+                      <input id="dep-term-input" type="number" min="1" max="600" class="text-input" placeholder="12" />
+                    </div>
+                  </div>
+                  <div class="form-row-2">
+                    <div class="field-group">
+                      <label for="dep-cap-select" class="field-label">Капитализация</label>
+                      <select id="dep-cap-select" class="text-input">
+                        <option value="none">Без капитализации</option>
+                        <option value="monthly">Ежемесячно</option>
+                        <option value="quarterly">Ежеквартально</option>
+                        <option value="yearly">Ежегодно</option>
+                      </select>
+                    </div>
+                    <div class="field-group">
+                      <label for="dep-source-select" class="field-label">Счёт списания *</label>
+                      <select id="dep-source-select" class="text-input"></select>
+                    </div>
+                  </div>
+                  <div id="dep-create-error" class="form-alert hidden" role="alert"></div>
+                  <div class="form-actions">
+                    <button id="submit-create-dep-btn" type="submit" class="primary-btn">Открыть депозит</button>
+                  </div>
+                </form>
+              </div>
+
+              <div class="panel-card">
+                <h3 class="panel-title">Пополнение депозита</h3>
+                <form id="topup-dep-form" class="transfer-form" novalidate>
+                  <div class="field-group">
+                    <label for="topup-dep-select" class="field-label">Вклад *</label>
+                    <select id="topup-dep-select" class="text-input"></select>
+                  </div>
+                  <div class="field-group">
+                    <label for="topup-dep-source-select" class="field-label">Счёт списания *</label>
+                    <select id="topup-dep-source-select" class="text-input"></select>
+                  </div>
+                  <div class="form-row-2">
+                    <div class="field-group">
+                      <label for="topup-dep-amount-input" class="field-label">Сумма, ₽ *</label>
+                      <input id="topup-dep-amount-input" type="text" class="text-input" placeholder="10000" />
+                    </div>
+                    <div class="field-group">
+                      <label for="topup-dep-date-input" class="field-label">Дата *</label>
+                      <input id="topup-dep-date-input" type="date" class="text-input" />
+                    </div>
+                  </div>
+                  <div class="field-group">
+                    <label for="topup-dep-comment-input" class="field-label">Комментарий</label>
+                    <input id="topup-dep-comment-input" type="text" class="text-input" placeholder="Пополнение вклада" />
+                  </div>
+                  <div id="topup-dep-error" class="form-alert hidden" role="alert"></div>
+                  <div class="form-actions">
+                    <button id="submit-topup-dep-btn" type="submit" class="primary-btn">Пополнить</button>
+                  </div>
+                </form>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -212,7 +395,6 @@
               <p class="section-subtitle">Управление счетами в базе данных, экспорт/импорт резервных копий и состояние системы</p>
             </div>
             <div class="topbar-actions">
-              <span id="data-backend-status-badge" class="status-pill is-offline">API: проверка…</span>
               <button id="refresh-data-section-btn" type="button" class="toolbar-btn">Обновить</button>
             </div>
           </div>
@@ -220,21 +402,13 @@
           <div id="data-connection-banner" class="info-banner hidden" role="status"></div>
 
           <div class="data-grid">
-            <!-- Левая колонка: создание счёта и список счетов -->
             <div class="data-col-main">
               <div class="panel-card">
                 <h3 class="panel-title">Новый счёт</h3>
                 <form id="create-account-form" class="transfer-form" novalidate>
                   <div class="field-group">
                     <label for="account-name-input" class="field-label">Название счёта *</label>
-                    <input
-                      id="account-name-input"
-                      name="account_name"
-                      type="text"
-                      maxlength="150"
-                      class="text-input"
-                      placeholder="Например: Основная карта или Кошелёк"
-                    />
+                    <input id="account-name-input" name="account_name" type="text" maxlength="150" class="text-input" placeholder="Например: Основная карта или Кошелёк" />
                     <span id="account-name-error" class="field-error" role="alert"></span>
                   </div>
 
@@ -251,14 +425,7 @@
 
                     <div class="field-group">
                       <label for="account-opening-input" class="field-label">Начальный остаток, ₽</label>
-                      <input
-                        id="account-opening-input"
-                        name="opening_balance"
-                        type="text"
-                        inputmode="decimal"
-                        class="text-input"
-                        placeholder="0.00"
-                      />
+                      <input id="account-opening-input" name="opening_balance" type="text" inputmode="decimal" class="text-input" placeholder="0.00" />
                       <span id="account-opening-error" class="field-error" role="alert"></span>
                     </div>
                   </div>
@@ -266,12 +433,8 @@
                   <div id="create-account-form-error" class="form-alert hidden" role="alert"></div>
 
                   <div class="form-actions">
-                    <button id="submit-create-account-btn" type="submit" class="primary-btn">
-                      Создать счёт
-                    </button>
-                    <button id="reset-create-account-btn" type="button" class="secondary-btn">
-                      Очистить
-                    </button>
+                    <button id="submit-create-account-btn" type="submit" class="primary-btn">Создать счёт</button>
+                    <button id="reset-create-account-btn" type="button" class="secondary-btn">Очистить</button>
                   </div>
                 </form>
               </div>
@@ -287,7 +450,6 @@
               </div>
             </div>
 
-            <!-- Правая колонка: резервные копии и состояние локального хранилища -->
             <div class="data-col-side">
               <div class="panel-card">
                 <h3 class="panel-title">Резервная копия бюджета (.json)</h3>
@@ -295,12 +457,8 @@
                   Выгрузите текущий снимок таблиц, статей и настроек локального бюджета в файл JSON или восстановите его из файла.
                 </p>
                 <div class="data-actions-stack">
-                  <button id="export-json-btn" type="button" class="toolbar-btn toolbar-btn-accent">
-                    ↓ Экспортировать в .json
-                  </button>
-                  <button id="import-json-btn" type="button" class="toolbar-btn">
-                    ↑ Импортировать из .json
-                  </button>
+                  <button id="export-json-btn" type="button" class="toolbar-btn toolbar-btn-accent">↓ Экспортировать в .json</button>
+                  <button id="import-json-btn" type="button" class="toolbar-btn">↑ Импортировать из .json</button>
                   <input id="import-json-file-input" type="file" accept=".json,application/json" class="hidden" />
                 </div>
                 <div id="data-import-status" class="data-note-box hidden" role="status"></div>
@@ -309,22 +467,8 @@
               <div class="panel-card">
                 <h3 class="panel-title">Состояние и диагностика</h3>
                 <dl class="diag-list">
-                  <div class="diag-row">
-                    <dt>Текущий пользователь</dt>
-                    <dd id="diag-user-email">—</dd>
-                  </div>
-                  <div class="diag-row">
-                    <dt>Локальное шифрование</dt>
-                    <dd id="diag-crypto-status">Активно</dd>
-                  </div>
-                  <div class="diag-row">
-                    <dt>История отмен (Undo / Redo)</dt>
-                    <dd id="diag-history-count">0 / 0 (макс. 20)</dd>
-                  </div>
-                  <div class="diag-row">
-                    <dt>Адрес API бэкенда</dt>
-                    <dd id="diag-api-url">http://localhost:3000</dd>
-                  </div>
+                  <div class="diag-row"><dt>Текущий пользователь</dt><dd id="diag-user-email">—</dd></div>
+                  <div class="diag-row"><dt>История отмен (Undo / Redo)</dt><dd id="diag-history-count">0 / 0 (макс. 20)</dd></div>
                 </dl>
               </div>
             </div>
@@ -342,7 +486,7 @@
       </div>
     </section>
 
-    <!-- Модальное окно переводов между счетами (внутри раздела Бюджет) -->
+    <!-- Модальное окно переводов между счетами -->
     <div id="transfer-modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="transfer-modal-title">
       <div class="modal-window modal-window-wide">
         <div class="modal-header">
@@ -361,7 +505,6 @@
           <div id="transfers-connection-banner" class="info-banner hidden" role="status"></div>
 
           <div class="transfers-grid">
-            <!-- Левая колонка: форма создания перевода -->
             <div class="panel-card">
               <h3 class="panel-title">Новый перевод</h3>
               <form id="transfer-form" class="transfer-form" novalidate>
@@ -384,25 +527,13 @@
                 <div class="form-row-2">
                   <div class="field-group">
                     <label for="transfer-amount-input" class="field-label">Сумма, ₽ *</label>
-                    <input
-                      id="transfer-amount-input"
-                      name="operation_amount"
-                      type="text"
-                      inputmode="decimal"
-                      class="text-input"
-                      placeholder="1250.50"
-                    />
+                    <input id="transfer-amount-input" name="operation_amount" type="text" inputmode="decimal" class="text-input" placeholder="1250.50" />
                     <span id="transfer-amount-error" class="field-error" role="alert"></span>
                   </div>
 
                   <div class="field-group">
                     <label for="transfer-date-input" class="field-label">Дата перевода *</label>
-                    <input
-                      id="transfer-date-input"
-                      name="operation_date"
-                      type="date"
-                      class="text-input"
-                    />
+                    <input id="transfer-date-input" name="operation_date" type="date" class="text-input" />
                     <span id="transfer-date-error" class="field-error" role="alert"></span>
                   </div>
                 </div>
@@ -417,31 +548,19 @@
 
                 <div class="field-group">
                   <label for="transfer-comment-input" class="field-label">Комментарий (необязательно)</label>
-                  <input
-                    id="transfer-comment-input"
-                    name="operation_comment"
-                    type="text"
-                    maxlength="2000"
-                    class="text-input"
-                    placeholder="Например: Снял наличные"
-                  />
+                  <input id="transfer-comment-input" name="operation_comment" type="text" maxlength="2000" class="text-input" placeholder="Например: Снял наличные" />
                   <span id="transfer-comment-error" class="field-error" role="alert"></span>
                 </div>
 
                 <div id="transfer-form-error" class="form-alert hidden" role="alert"></div>
 
                 <div class="form-actions">
-                  <button id="submit-transfer-btn" type="submit" class="primary-btn">
-                    Выполнить перевод
-                  </button>
-                  <button id="reset-transfer-btn" type="button" class="secondary-btn">
-                    Очистить
-                  </button>
+                  <button id="submit-transfer-btn" type="submit" class="primary-btn">Выполнить перевод</button>
+                  <button id="reset-transfer-btn" type="button" class="secondary-btn">Очистить</button>
                 </div>
               </form>
             </div>
 
-            <!-- Правая колонка: текущие счета и история переводов -->
             <div class="transfers-right-col">
               <div class="panel-card">
                 <div class="panel-head-inline">
@@ -491,6 +610,8 @@
   <script src="js/auth-view.js"></script>
   <script src="js/budget-view.js"></script>
   <script src="js/transfer-modal.js"></script>
+  <script src="js/credit-cards-section.js"></script>
+  <script src="js/deposits-section.js"></script>
   <script src="js/data-section.js"></script>
   <script src="js/placeholder-section.js"></script>
   <script src="js/app.js"></script>

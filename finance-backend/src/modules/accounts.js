@@ -1,12 +1,7 @@
 import { Router } from 'express';
-<<<<<<< HEAD
-import { pool } from '../db.js';
-import { Validator } from '../validate.js';
-=======
 import { pool, withTx } from '../db.js';
 import { Validator, paramId } from '../validate.js';
 import { HttpError } from '../errors.js';
->>>>>>> 0a1786520ddc7cc6b967f882bc78ab39ce635f76
 import { wrap } from '../wrap.js';
 
 // Минимальный справочник счетов и статей — нужен, чтобы вводить операции.
@@ -36,8 +31,6 @@ accountsRouter.get('/', wrap(async (_req, res) => {
   res.json(rows);
 }));
 
-<<<<<<< HEAD
-=======
 accountsRouter.delete('/:id', wrap(async (req, res) => {
   const id = paramId(req.params.id);
   await withTx(async (c) => {
@@ -67,7 +60,6 @@ accountsRouter.delete('/:id', wrap(async (req, res) => {
   res.status(204).end();
 }));
 
->>>>>>> 0a1786520ddc7cc6b967f882bc78ab39ce635f76
 export const articlesRouter = Router();
 
 articlesRouter.get('/', wrap(async (_req, res) => {
@@ -76,8 +68,4 @@ articlesRouter.get('/', wrap(async (_req, res) => {
        FROM article WHERE NOT is_archived ORDER BY article_type, sort_order, article_name`,
   );
   res.json(rows);
-<<<<<<< HEAD
 }));
-=======
-}));
->>>>>>> 0a1786520ddc7cc6b967f882bc78ab39ce635f76

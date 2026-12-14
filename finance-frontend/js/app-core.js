@@ -11,9 +11,13 @@ window.AppCore = (() => {
       title: 'Статьи',
       description: 'Справочник статей доходов и расходов до 2 уровней вложенности, сортировка перетаскиванием и защита системных статей.'
     },
+    'credit-cards': {
+      title: 'Кредитные карты',
+      description: 'Список кредитных карт, контроль задолженности, беспроцентный период и даты погашения.'
+    },
     deposits: {
       title: 'Депозиты',
-      description: 'Учёт вкладов, ставок, начисленных процентов и пополнение с автоматическим расходом в статью «Накопления».'
+      description: 'Учёт вкладов, ставок, начисленных процентов, общий баланс и пополнение.'
     },
     loans: {
       title: 'Займы',
@@ -57,6 +61,8 @@ window.AppCore = (() => {
     accounts: [],
     articles: [],
     transfers: [],
+    creditCards: [],
+    depositsSummary: { total_saved: '0.00', deposits: [] },
     transferSubmitting: false,
     accountSubmitting: false
   };
@@ -73,6 +79,8 @@ window.AppCore = (() => {
     activeUserEmail: document.getElementById('active-user-email'),
     logoutBtn: document.getElementById('logout-btn'),
     sectionBudget: document.getElementById('section-budget'),
+    sectionCreditCards: document.getElementById('section-credit-cards'),
+    sectionDeposits: document.getElementById('section-deposits'),
     sectionData: document.getElementById('section-data'),
     sectionPlaceholder: document.getElementById('section-placeholder'),
     toastBanner: document.getElementById('toast-banner')
@@ -209,11 +217,17 @@ window.AppCore = (() => {
     });
 
     dom.sectionBudget.classList.add('hidden');
+    if (dom.sectionCreditCards) dom.sectionCreditCards.classList.add('hidden');
+    if (dom.sectionDeposits) dom.sectionDeposits.classList.add('hidden');
     dom.sectionData.classList.add('hidden');
     dom.sectionPlaceholder.classList.add('hidden');
 
     if (sectionKey === 'budget') {
       dom.sectionBudget.classList.remove('hidden');
+    } else if (sectionKey === 'credit-cards' && dom.sectionCreditCards) {
+      dom.sectionCreditCards.classList.remove('hidden');
+    } else if (sectionKey === 'deposits' && dom.sectionDeposits) {
+      dom.sectionDeposits.classList.remove('hidden');
     } else if (sectionKey === 'data') {
       dom.sectionData.classList.remove('hidden');
     } else {

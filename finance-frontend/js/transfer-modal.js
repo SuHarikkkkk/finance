@@ -38,6 +38,7 @@ window.TransferModal = (() => {
     submitTransferBtn: document.getElementById('submit-transfer-btn'),
     resetTransferBtn: document.getElementById('reset-transfer-btn'),
     accountsList: document.getElementById('accounts-list'),
+    historyAccountSelect: document.getElementById('history-account-select'),
     transfersHistoryTbody: document.getElementById('transfers-history-tbody')
   };
 
@@ -49,6 +50,13 @@ window.TransferModal = (() => {
     article_id: { input: dom.transferArticleSelect, error: dom.transferArticleError },
     operation_comment: { input: dom.transferCommentInput, error: dom.transferCommentError }
   };
+
+  function formatDateRu(isoDate) {
+    if (!isoDate || typeof isoDate !== 'string') return '—';
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate.trim());
+    if (!match) return isoDate;
+    return `${match[3]}.${match[2]}.${match[1]}`;
+  }
 
   function open() {
     state.transferModalOpen = true;
@@ -97,9 +105,9 @@ window.TransferModal = (() => {
 
   function setBackendBadge(online) {
     state.backendOnline = online;
+    if (!dom.backendStatusBadge) return;
     dom.backendStatusBadge.classList.toggle('is-online', online);
     dom.backendStatusBadge.classList.toggle('is-offline', !online);
-    dom.backendStatusBadge.textContent = online ? 'API: подключён (:3000)' : 'API: нет связи';
   }
 
   function renderAccountSelects() {
@@ -187,6 +195,26 @@ window.TransferModal = (() => {
     });
   }
 
+  function renderHistoryAccountSelect() {
+    if (!dom.historyAccountSelect) return;
+    const prevVal = dom.historyAccountSelect.value;
+    dom.historyAccountSelect.innerHTML = '';
+    dom.historyAccountSelect.appendChild(new Option('Выберите счёт, депозит или карту', ''));
+
+    state.accounts.forEach((acc) => {
+      const kindLabel = ACCOUNT_KIND_LABELS[acc.account_kind] || acc.account_kind;
+      dom.historyAccountSelect.appendChild(
+        new Option(`${acc.account_name} (${kindLabel})`, String(acc.account_id))
+      );
+    });
+
+    if (prevVal && state.accounts.some((a) => String(a.account_id) === String(prevVal))) {
+      dom.historyAccountSelect.value = prevVal;
+    } else {
+      dom.historyAccountSelect.value = '';
+    }
+  }
+
   function getAccountNameById(id) {
     const found = state.accounts.find((a) => Number(a.account_id) === Number(id));
     return found ? found.account_name : `Счёт #${id}`;
@@ -194,19 +222,40 @@ window.TransferModal = (() => {
 
   function renderTransfersHistory() {
     dom.transfersHistoryTbody.innerHTML = '';
+    const selectedId = dom.historyAccountSelect ? dom.historyAccountSelect.value : '';
 
-    if (!state.transfers.length) {
+    if (!selectedId) {
       const tr = document.createElement('tr');
-      const td = createEl('td', 'muted-cell', 'Переводов пока нет.');
+      const td = createEl(
+        'td',
+        'muted-cell',
+        'Выберите счёт, депозит или кредитную карту, чтобы посмотреть историю переводов.'
+      );
       td.colSpan = 6;
       tr.appendChild(td);
       dom.transfersHistoryTbody.appendChild(tr);
       return;
     }
 
-    state.transfers.forEach((op) => {
+    const targetId = Number(selectedId);
+    const filteredTransfers = state.transfers.filter(
+      (op) =>
+        Number(op.account_id) === targetId ||
+        Number(op.counterpart_account_id) === targetId
+    );
+
+    if (!filteredTransfers.length) {
       const tr = document.createElement('tr');
-      tr.appendChild(createEl('td', '', op.operation_date || '—'));
+      const td = createEl('td', 'muted-cell', 'Переводов по выбранному объекту пока нет.');
+      td.colSpan = 6;
+      tr.appendChild(td);
+      dom.transfersHistoryTbody.appendChild(tr);
+      return;
+    }
+
+    filteredTransfers.forEach((op) => {
+      const tr = document.createElement('tr');
+      tr.appendChild(createEl('td', '', formatDateRu(op.operation_date)));
       tr.appendChild(createEl('td', '', getAccountNameById(op.account_id)));
       tr.appendChild(createEl('td', '', getAccountNameById(op.counterpart_account_id)));
 
@@ -234,7 +283,7 @@ window.TransferModal = (() => {
 
     if (!health.online) {
       showTransferBanner(
-        'Бэкенд на http://localhost:3000 сейчас не запущен. Запустите PostgreSQL и сервер (npm run dev в finance-backend), затем нажмите «Обновить».'
+        'Сервер сейчас недоступен. Запустите базу данных и сервер, затем нажмите «Обновить».'
       );
       state.accounts = [];
       state.articles = [];
@@ -242,6 +291,7 @@ window.TransferModal = (() => {
       renderAccountSelects();
       renderArticlesSelect();
       renderAccountsCards();
+      renderHistoryAccountSelect();
       renderTransfersHistory();
       return;
     }
@@ -259,6 +309,7 @@ window.TransferModal = (() => {
       renderAccountSelects();
       renderArticlesSelect();
       renderAccountsCards();
+      renderHistoryAccountSelect();
       renderTransfersHistory();
     } catch (err) {
       showTransferBanner(err.message || 'Не удалось загрузить данные переводов с сервера.');
@@ -317,7 +368,7 @@ window.TransferModal = (() => {
     }
 
     if (!dateRaw || !isValidDateInput(dateRaw)) {
-      setTransferFieldError('operation_date', 'Укажите корректную дату в формате ГГГГ-ММ-ДД');
+      setTransferFieldError('operation_date', 'Укажите корректную дату');
       hasClientError = true;
     }
 
@@ -409,6 +460,10 @@ window.TransferModal = (() => {
       dom.transferDateError.textContent = '';
       dom.transferDateInput.classList.remove('is-invalid');
       dom.transferFormError.classList.add('hidden');
+    });
+
+    dom.historyAccountSelect?.addEventListener('change', () => {
+      renderTransfersHistory();
     });
 
     dom.transferForm.addEventListener('submit', handleTransferSubmit);

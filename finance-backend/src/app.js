@@ -5,6 +5,7 @@ import { wrap } from './wrap.js';
 import { operationsRouter } from './modules/operations.js';
 import { transfersRouter } from './modules/transfers.js';
 import { creditCardsRouter } from './modules/creditCards.js';
+import { depositsRouter } from './modules/deposits.js';
 import { accountsRouter, articlesRouter } from './modules/accounts.js';
 
 export function createApp() {
@@ -30,6 +31,7 @@ export function createApp() {
   app.use('/api/operations', operationsRouter);
   app.use('/api/transfers', transfersRouter);
   app.use('/api/credit-cards', creditCardsRouter);
+  app.use('/api/deposits', depositsRouter);
   app.use('/api/accounts', accountsRouter);
   app.use('/api/articles', articlesRouter);
 

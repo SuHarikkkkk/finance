@@ -95,6 +95,50 @@ window.ApiClient = (() => {
     });
   }
 
+  // Кредитные карты
+  function getCreditCards() {
+    return request('/api/credit-cards');
+  }
+
+  function createCreditCard(payload) {
+    return request('/api/credit-cards', { method: 'POST', body: payload });
+  }
+
+  function repayCreditCard(cardId, payload) {
+    return request(`/api/credit-cards/${encodeURIComponent(cardId)}/repay`, {
+      method: 'POST',
+      body: payload
+    });
+  }
+
+  // Депозиты
+  function getDeposits() {
+    return request('/api/deposits');
+  }
+
+  function createDeposit(payload) {
+    return request('/api/deposits', { method: 'POST', body: payload });
+  }
+
+  function topupDeposit(depositId, payload) {
+    return request(`/api/deposits/${encodeURIComponent(depositId)}/topup`, {
+      method: 'POST',
+      body: payload
+    });
+  }
+
+  function previewDepositInterest(depositId, asOf) {
+    const query = asOf ? `?as_of=${encodeURIComponent(asOf)}` : '';
+    return request(`/api/deposits/${encodeURIComponent(depositId)}/interest${query}`);
+  }
+
+  function accrueDeposit(depositId, asOf) {
+    return request(`/api/deposits/${encodeURIComponent(depositId)}/accrue`, {
+      method: 'POST',
+      body: asOf ? { as_of: asOf } : {}
+    });
+  }
+
   return {
     getBaseUrl,
     request,
@@ -105,6 +149,14 @@ window.ApiClient = (() => {
     getArticles,
     createTransfer,
     getTransfers,
-    deleteOperation
+    deleteOperation,
+    getCreditCards,
+    createCreditCard,
+    repayCreditCard,
+    getDeposits,
+    createDeposit,
+    topupDeposit,
+    previewDepositInterest,
+    accrueDeposit
   };
 })();
