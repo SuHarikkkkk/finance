@@ -1,6 +1,6 @@
 /**
  * Раздел «Депозиты»: список вкладов, общий баланс, отображение/начисление процентов,
- * создание депозита и пополнение.
+ * создание депозита, пополнение и закрытие.
  */
 window.DepositsSection = (() => {
   const {
@@ -40,6 +40,9 @@ window.DepositsSection = (() => {
     topupError: document.getElementById('topup-dep-error'),
     submitTopupBtn: document.getElementById('submit-topup-dep-btn')
   };
+
+  let closeModalDom = {};
+  let closingDeposit = null;
 
   const previewsById = {};
   const calcDatesById = {};
@@ -107,6 +110,97 @@ window.DepositsSection = (() => {
     });
   }
 
+  function openCloseDepositModal(dep) {
+    if (!closeModalDom.backdrop) {
+      showToast('Модальное окно закрытия депозита не найдено в разметке.');
+      return;
+    }
+
+    closingDeposit = dep;
+    closeModalDom.errorEl.textContent = '';
+    closeModalDom.errorEl.classList.add('hidden');
+    closeModalDom.subtitle.textContent = `Вклад: «${dep.account_name}»`;
+    closeModalDom.dateInput.value = getTodayISO();
+
+    const balanceNum = Number(dep.balance) || 0;
+    if (balanceNum > 0) {
+      closeModalDom.balanceInfo.textContent =
+        `Остаток на депозите: ${formatExactMoney(balanceNum)} ₽. При завершении он будет переведён на выбранный счёт (с предварительным начислением процентов на дату закрытия).`;
+      closeModalDom.targetGroup.classList.remove('hidden');
+
+      const targets = state.accounts.filter(
+        (a) => Number(a.account_id) !== Number(dep.account_id) && a.account_kind !== 'credit_card'
+      );
+      closeModalDom.targetSelect.innerHTML = '';
+      closeModalDom.targetSelect.appendChild(new Option('Выберите счёт зачисления', ''));
+      targets.forEach((a) => {
+        closeModalDom.targetSelect.appendChild(
+          new Option(`${a.account_name} (${formatExactMoney(a.balance)} ₽)`, String(a.account_id))
+        );
+      });
+    } else {
+      closeModalDom.balanceInfo.textContent =
+        'Остаток на депозите 0,00 ₽. Вклад будет переведён в статус «Закрыт».';
+      closeModalDom.targetGroup.classList.add('hidden');
+    }
+
+    closeModalDom.backdrop.classList.remove('hidden');
+  }
+
+  function closeCloseDepositModal() {
+    closingDeposit = null;
+    closeModalDom.backdrop?.classList.add('hidden');
+  }
+
+  async function handleCloseDepositSubmit(e) {
+    e.preventDefault();
+    if (!closingDeposit) return;
+
+    closeModalDom.errorEl.textContent = '';
+    closeModalDom.errorEl.classList.add('hidden');
+
+    const closeDate = closeModalDom.dateInput.value;
+    const balanceNum = Number(closingDeposit.balance) || 0;
+    const targetId = closeModalDom.targetSelect?.value || '';
+
+    if (!closeDate || !isValidDateInput(closeDate)) {
+      closeModalDom.errorEl.textContent = 'Укажите корректную дату закрытия';
+      closeModalDom.errorEl.classList.remove('hidden');
+      return;
+    }
+
+    if (balanceNum > 0 && !targetId) {
+      closeModalDom.errorEl.textContent = 'Выберите счёт, куда перевести остаток средств';
+      closeModalDom.errorEl.classList.remove('hidden');
+      return;
+    }
+
+    closeModalDom.submitBtn.disabled = true;
+    setSaveStatus('saving');
+    try {
+      if (balanceNum > 0) {
+        await window.ApiClient.withdrawDeposit(closingDeposit.account_id, {
+          to_account_id: Number(targetId),
+          operation_amount: closingDeposit.balance,
+          operation_date: closeDate,
+          operation_comment: `Закрытие депозита «${closingDeposit.account_name}»`
+        });
+      }
+      await window.ApiClient.closeDeposit(closingDeposit.account_id, { close_date: closeDate });
+      const closedName = closingDeposit.account_name;
+      setSaveStatus('saved');
+      showToast(`Депозит «${closedName}» закрыт.`);
+      closeCloseDepositModal();
+      await loadData();
+    } catch (err) {
+      setSaveStatus('saved');
+      closeModalDom.errorEl.textContent = err.message || 'Не удалось закрыть депозит';
+      closeModalDom.errorEl.classList.remove('hidden');
+    } finally {
+      closeModalDom.submitBtn.disabled = false;
+    }
+  }
+
   async function runPreviewForDeposit(depId, targetDate, calcBtn) {
     if (!targetDate || !isValidDateInput(targetDate)) {
       showToast('Выберите корректную дату расчёта');
@@ -171,6 +265,9 @@ window.DepositsSection = (() => {
       openBlock.appendChild(createEl('div', '', `Открыт: ${dep.open_date}`));
       openBlock.appendChild(createEl('div', 'muted-text', `Сегодня: ${todayIso}`));
       openBlock.appendChild(createEl('div', 'muted-text', `Прошло с открытия: ${daysSinceOpen} дн.`));
+      if (dep.close_date) {
+        openBlock.appendChild(createEl('div', 'muted-text', `Закрыт: ${dep.close_date}`));
+      }
       meta.appendChild(openBlock);
 
       meta.appendChild(
@@ -229,9 +326,14 @@ window.DepositsSection = (() => {
           }
         });
 
+        const closeBtn = createEl('button', 'secondary-btn', 'Закрыть');
+        closeBtn.type = 'button';
+        closeBtn.addEventListener('click', () => openCloseDepositModal(dep));
+
         actions.appendChild(calcBtn);
         actions.appendChild(dateInput);
         actions.appendChild(accrueBtn);
+        actions.appendChild(closeBtn);
         tile.appendChild(actions);
       }
 
@@ -398,6 +500,21 @@ window.DepositsSection = (() => {
 
   function init() {
     if (!dom.depositsList) return;
+
+    closeModalDom = {
+      backdrop: document.getElementById('close-deposit-modal-backdrop'),
+      closeBtn: document.getElementById('close-deposit-modal-btn'),
+      cancelBtn: document.getElementById('cancel-close-deposit-btn'),
+      subtitle: document.getElementById('close-deposit-subtitle'),
+      balanceInfo: document.getElementById('close-deposit-balance-info'),
+      targetGroup: document.getElementById('close-deposit-target-group'),
+      targetSelect: document.getElementById('close-deposit-target-select'),
+      dateInput: document.getElementById('close-deposit-date-input'),
+      errorEl: document.getElementById('close-deposit-error'),
+      form: document.getElementById('close-deposit-form'),
+      submitBtn: document.getElementById('submit-close-deposit-btn')
+    };
+
     onSectionActivate('deposits', () => {
       if (dom.openDateInput && !dom.openDateInput.value) {
         dom.openDateInput.value = getTodayISO();
@@ -407,9 +524,19 @@ window.DepositsSection = (() => {
       }
       loadData();
     });
+
     dom.refreshBtn?.addEventListener('click', loadData);
     dom.createForm?.addEventListener('submit', handleCreateSubmit);
     dom.topupForm?.addEventListener('submit', handleTopupSubmit);
+
+    closeModalDom.closeBtn?.addEventListener('click', closeCloseDepositModal);
+    closeModalDom.cancelBtn?.addEventListener('click', closeCloseDepositModal);
+    closeModalDom.backdrop?.addEventListener('click', (event) => {
+      if (event.target === closeModalDom.backdrop) {
+        closeCloseDepositModal();
+      }
+    });
+    closeModalDom.form?.addEventListener('submit', handleCloseDepositSubmit);
   }
 
   return { init, loadData };

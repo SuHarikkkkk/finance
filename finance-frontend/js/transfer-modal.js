@@ -18,7 +18,6 @@ window.TransferModal = (() => {
     openTransferModalBtn: document.getElementById('open-transfer-modal-btn'),
     transferModalBackdrop: document.getElementById('transfer-modal-backdrop'),
     closeTransferModalBtn: document.getElementById('close-transfer-modal-btn'),
-    backendStatusBadge: document.getElementById('backend-status-badge'),
     refreshTransfersBtn: document.getElementById('refresh-transfers-btn'),
     transfersConnectionBanner: document.getElementById('transfers-connection-banner'),
     transferForm: document.getElementById('transfer-form'),
@@ -51,11 +50,42 @@ window.TransferModal = (() => {
     operation_comment: { input: dom.transferCommentInput, error: dom.transferCommentError }
   };
 
+  let historyOperations = [];
+  let historyLoading = false;
+
+  function isClosedDeposit(accountId) {
+    const deposits = state.depositsSummary?.deposits || [];
+    const dep = deposits.find((d) => Number(d.account_id) === Number(accountId));
+    return dep?.status === 'closed';
+  }
+
   function formatDateRu(isoDate) {
     if (!isoDate || typeof isoDate !== 'string') return '—';
     const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate.trim());
     if (!match) return isoDate;
     return `${match[3]}.${match[2]}.${match[1]}`;
+  }
+
+  function formatOperationKind(op, selectedId) {
+    const targetId = Number(selectedId);
+    const comment = String(op.operation_comment || '').toLowerCase();
+
+    if (op.operation_type === 'transfer') {
+      if (Number(op.counterpart_account_id) === targetId) {
+        return comment.includes('открытие депозита') ? 'Открытие вклада' : 'Пополнение / перевод в';
+      }
+      if (Number(op.account_id) === targetId) {
+        return comment.includes('снят') ? 'Снятие / перевод из' : 'Перевод из';
+      }
+      return 'Перевод';
+    }
+    if (op.operation_type === 'income') {
+      return comment.includes('процент') || comment.includes('%') ? 'Начисление %' : 'Доход';
+    }
+    if (op.operation_type === 'expense') {
+      return 'Расход / списание';
+    }
+    return op.operation_type || 'Операция';
   }
 
   function open() {
@@ -103,13 +133,6 @@ window.TransferModal = (() => {
     dom.transfersConnectionBanner.classList.remove('hidden');
   }
 
-  function setBackendBadge(online) {
-    state.backendOnline = online;
-    if (!dom.backendStatusBadge) return;
-    dom.backendStatusBadge.classList.toggle('is-online', online);
-    dom.backendStatusBadge.classList.toggle('is-offline', !online);
-  }
-
   function renderAccountSelects() {
     const prevFrom = dom.fromAccountSelect.value;
     const prevTo = dom.toAccountSelect.value;
@@ -120,19 +143,16 @@ window.TransferModal = (() => {
     dom.fromAccountSelect.appendChild(new Option('Выберите счёт отправителя', ''));
     dom.toAccountSelect.appendChild(new Option('Выберите счёт получателя', ''));
 
-    state.accounts.forEach((acc) => {
+    const transferableAccounts = state.accounts.filter(
+      (acc) => acc.account_kind !== 'credit_card' && acc.account_kind !== 'deposit'
+    );
+
+    transferableAccounts.forEach((acc) => {
       const kindLabel = ACCOUNT_KIND_LABELS[acc.account_kind] || acc.account_kind;
       const balanceText = formatExactMoney(acc.balance);
-      const isCard = acc.account_kind === 'credit_card';
-      const labelText = isCard
-        ? `${acc.account_name} (${kindLabel} · долг ${balanceText} ₽)`
-        : `${acc.account_name} (${kindLabel} · ${balanceText} ₽)`;
+      const labelText = `${acc.account_name} (${kindLabel} · ${balanceText} ₽)`;
 
       const fromOpt = new Option(labelText, String(acc.account_id));
-      if (isCard) {
-        fromOpt.disabled = true;
-        fromOpt.textContent = `${acc.account_name} (кредитная карта — перевод запрещён)`;
-      }
       dom.fromAccountSelect.appendChild(fromOpt);
 
       const toOpt = new Option(labelText, String(acc.account_id));
@@ -142,8 +162,22 @@ window.TransferModal = (() => {
       dom.toAccountSelect.appendChild(toOpt);
     });
 
-    if (prevFrom) dom.fromAccountSelect.value = prevFrom;
-    if (prevTo && prevTo !== prevFrom) dom.toAccountSelect.value = prevTo;
+    const allowedIds = new Set(transferableAccounts.map((a) => String(a.account_id)));
+    if (prevFrom && allowedIds.has(String(prevFrom))) {
+      dom.fromAccountSelect.value = prevFrom;
+    } else {
+      dom.fromAccountSelect.value = '';
+    }
+
+    if (
+      prevTo &&
+      allowedIds.has(String(prevTo)) &&
+      dom.toAccountSelect.value !== dom.fromAccountSelect.value
+    ) {
+      dom.toAccountSelect.value = prevTo;
+    } else {
+      dom.toAccountSelect.value = '';
+    }
   }
 
   function syncToAccountOptions() {
@@ -174,41 +208,102 @@ window.TransferModal = (() => {
 
   function renderAccountsCards() {
     dom.accountsList.innerHTML = '';
-    if (!state.accounts.length) {
+
+    const visibleAccounts = state.accounts.filter((acc) => {
+      if (acc.account_kind === 'credit_card') return false;
+      if (acc.account_kind === 'deposit' && isClosedDeposit(acc.account_id)) return false;
+      return true;
+    });
+
+    if (!visibleAccounts.length) {
       dom.accountsList.appendChild(
-        createEl('p', 'muted-text', 'Счетов пока нет. Создайте их во вкладке «Данные».')
+        createEl('p', 'muted-text', 'Активных счетов пока нет. Создайте их во вкладке «Данные».')
       );
       return;
     }
 
-    state.accounts.forEach((acc) => {
+    visibleAccounts.forEach((acc) => {
       const tile = createEl('div', 'account-tile');
       tile.appendChild(createEl('div', 'account-tile-name', acc.account_name));
       tile.appendChild(
         createEl('div', 'account-tile-kind', ACCOUNT_KIND_LABELS[acc.account_kind] || acc.account_kind)
       );
-      const balLabel = acc.account_kind === 'credit_card'
-        ? `Долг: ${formatExactMoney(acc.balance)} ₽`
-        : `${formatExactMoney(acc.balance)} ₽`;
-      tile.appendChild(createEl('div', 'account-tile-balance', balLabel));
+      tile.appendChild(
+        createEl('div', 'account-tile-balance', `${formatExactMoney(acc.balance)} ₽`)
+      );
       dom.accountsList.appendChild(tile);
     });
+  }
+
+  function getHistoryTargets() {
+    const targets = [];
+    const seenIds = new Set();
+
+    state.accounts.forEach((acc) => {
+      const id = Number(acc.account_id);
+      if (!id || seenIds.has(id)) return;
+      seenIds.add(id);
+
+      let typePrefix = 'Счёт';
+      if (acc.account_kind === 'deposit') {
+        typePrefix = isClosedDeposit(id) ? 'Депозит (закрыт)' : 'Депозит';
+      } else if (acc.account_kind === 'credit_card') {
+        typePrefix = 'Кредитная карта';
+      } else if (acc.account_kind === 'piggy_bank') {
+        typePrefix = 'Копилка';
+      } else if (acc.account_kind === 'cash') {
+        typePrefix = 'Наличные';
+      }
+
+      targets.push({
+        id,
+        name: acc.account_name,
+        label: `${typePrefix}: ${acc.account_name}`
+      });
+    });
+
+    const cards = Array.isArray(state.creditCards) ? state.creditCards : [];
+    cards.forEach((card) => {
+      const id = Number(card.account_id ?? card.card_id ?? card.id);
+      if (!id || seenIds.has(id)) return;
+      seenIds.add(id);
+      const cardName = card.account_name || card.card_name || card.name || `Карта #${id}`;
+      targets.push({
+        id,
+        name: cardName,
+        label: `Кредитная карта: ${cardName}`
+      });
+    });
+
+    const loans = Array.isArray(state.loans) ? state.loans : [];
+    loans.forEach((loan) => {
+      const id = Number(loan.account_id ?? loan.loan_account_id ?? loan.id);
+      if (!id || seenIds.has(id)) return;
+      seenIds.add(id);
+      const loanName = loan.loan_name || loan.account_name || loan.name || `Займ #${id}`;
+      targets.push({
+        id,
+        name: loanName,
+        label: `Займ: ${loanName}`
+      });
+    });
+
+    return targets;
   }
 
   function renderHistoryAccountSelect() {
     if (!dom.historyAccountSelect) return;
     const prevVal = dom.historyAccountSelect.value;
-    dom.historyAccountSelect.innerHTML = '';
-    dom.historyAccountSelect.appendChild(new Option('Выберите счёт, депозит или карту', ''));
+    const targets = getHistoryTargets();
 
-    state.accounts.forEach((acc) => {
-      const kindLabel = ACCOUNT_KIND_LABELS[acc.account_kind] || acc.account_kind;
-      dom.historyAccountSelect.appendChild(
-        new Option(`${acc.account_name} (${kindLabel})`, String(acc.account_id))
-      );
+    dom.historyAccountSelect.innerHTML = '';
+    dom.historyAccountSelect.appendChild(new Option('Выберите счёт, депозит, карту или займ', ''));
+
+    targets.forEach((item) => {
+      dom.historyAccountSelect.appendChild(new Option(item.label, String(item.id)));
     });
 
-    if (prevVal && state.accounts.some((a) => String(a.account_id) === String(prevVal))) {
+    if (prevVal && targets.some((t) => String(t.id) === String(prevVal))) {
       dom.historyAccountSelect.value = prevVal;
     } else {
       dom.historyAccountSelect.value = '';
@@ -216,11 +311,44 @@ window.TransferModal = (() => {
   }
 
   function getAccountNameById(id) {
-    const found = state.accounts.find((a) => Number(a.account_id) === Number(id));
-    return found ? found.account_name : `Счёт #${id}`;
+    if (!id) return '—';
+    const target = getHistoryTargets().find((t) => Number(t.id) === Number(id));
+    return target ? target.name : `Счёт #${id}`;
   }
 
-  function renderTransfersHistory() {
+  async function loadSelectedHistory() {
+    const selectedId = dom.historyAccountSelect ? dom.historyAccountSelect.value : '';
+    if (!selectedId) {
+      historyOperations = [];
+      renderOperationsHistory();
+      return;
+    }
+
+    historyLoading = true;
+    renderOperationsHistory();
+    try {
+      const ops = window.ApiClient.getOperations
+        ? await window.ApiClient.getOperations({ account_id: selectedId, limit: '200' })
+        : await window.ApiClient.getTransfers();
+
+      const targetId = Number(selectedId);
+      const list = Array.isArray(ops) ? ops : [];
+      historyOperations = list.filter(
+        (op) =>
+          Number(op.account_id) === targetId ||
+          Number(op.counterpart_account_id) === targetId ||
+          Number(op.deposit_id) === targetId
+      );
+    } catch (err) {
+      historyOperations = [];
+      showToast(err.message || 'Не удалось загрузить историю операций.');
+    } finally {
+      historyLoading = false;
+      renderOperationsHistory();
+    }
+  }
+
+  function renderOperationsHistory() {
     dom.transfersHistoryTbody.innerHTML = '';
     const selectedId = dom.historyAccountSelect ? dom.historyAccountSelect.value : '';
 
@@ -229,7 +357,7 @@ window.TransferModal = (() => {
       const td = createEl(
         'td',
         'muted-cell',
-        'Выберите счёт, депозит или кредитную карту, чтобы посмотреть историю переводов.'
+        'Выберите счёт, депозит, карту или займ, чтобы посмотреть историю операций.'
       );
       td.colSpan = 6;
       tr.appendChild(td);
@@ -237,27 +365,41 @@ window.TransferModal = (() => {
       return;
     }
 
-    const targetId = Number(selectedId);
-    const filteredTransfers = state.transfers.filter(
-      (op) =>
-        Number(op.account_id) === targetId ||
-        Number(op.counterpart_account_id) === targetId
-    );
-
-    if (!filteredTransfers.length) {
+    if (historyLoading) {
       const tr = document.createElement('tr');
-      const td = createEl('td', 'muted-cell', 'Переводов по выбранному объекту пока нет.');
+      const td = createEl('td', 'muted-cell', 'Загрузка истории операций…');
       td.colSpan = 6;
       tr.appendChild(td);
       dom.transfersHistoryTbody.appendChild(tr);
       return;
     }
 
-    filteredTransfers.forEach((op) => {
+    if (!historyOperations.length) {
       const tr = document.createElement('tr');
+      const td = createEl('td', 'muted-cell', 'Операций по выбранному объекту пока нет.');
+      td.colSpan = 6;
+      tr.appendChild(td);
+      dom.transfersHistoryTbody.appendChild(tr);
+      return;
+    }
+
+    historyOperations.forEach((op) => {
+      const tr = document.createElement('tr');
+      const targetId = Number(selectedId);
+      const isTransfer = op.operation_type === 'transfer';
+
+      let destinationText = formatOperationKind(op, selectedId);
+      if (isTransfer) {
+        if (Number(op.account_id) === targetId && op.counterpart_account_id) {
+          destinationText = getAccountNameById(op.counterpart_account_id);
+        } else if (Number(op.counterpart_account_id) === targetId && op.account_id) {
+          destinationText = `${getAccountNameById(op.account_id)} (входящий)`;
+        }
+      }
+
       tr.appendChild(createEl('td', '', formatDateRu(op.operation_date)));
       tr.appendChild(createEl('td', '', getAccountNameById(op.account_id)));
-      tr.appendChild(createEl('td', '', getAccountNameById(op.counterpart_account_id)));
+      tr.appendChild(createEl('td', '', destinationText));
 
       const tdAmount = createEl('td', 'num-col', formatExactMoney(op.operation_amount));
       tdAmount.style.fontWeight = '600';
@@ -268,7 +410,7 @@ window.TransferModal = (() => {
       const tdAction = createEl('td', 'action-col');
       const delBtn = createEl('button', 'danger-mini-btn', 'Удалить');
       delBtn.type = 'button';
-      delBtn.title = 'Удалить перевод и откатить проводки';
+      delBtn.title = 'Удалить операцию и откатить проводки';
       delBtn.addEventListener('click', () => handleDeleteTransfer(op.operation_id, delBtn));
       tdAction.appendChild(delBtn);
       tr.appendChild(tdAction);
@@ -279,7 +421,7 @@ window.TransferModal = (() => {
 
   async function loadData() {
     const health = await window.ApiClient.checkHealth();
-    setBackendBadge(health.online);
+    state.backendOnline = health.online;
 
     if (!health.online) {
       showTransferBanner(
@@ -287,32 +429,39 @@ window.TransferModal = (() => {
       );
       state.accounts = [];
       state.articles = [];
-      state.transfers = [];
+      state.creditCards = [];
+      state.loans = [];
+      state.depositsSummary = { total_saved: '0.00', deposits: [] };
+      historyOperations = [];
       renderAccountSelects();
       renderArticlesSelect();
       renderAccountsCards();
       renderHistoryAccountSelect();
-      renderTransfersHistory();
+      renderOperationsHistory();
       return;
     }
 
     showTransferBanner('');
     try {
-      const [accounts, articles, transfers] = await Promise.all([
+      const [accounts, articles, creditCards, loans, depositsSummary] = await Promise.all([
         window.ApiClient.getAccounts(),
         window.ApiClient.getArticles(),
-        window.ApiClient.getTransfers()
+        window.ApiClient.getCreditCards ? window.ApiClient.getCreditCards().catch(() => []) : Promise.resolve([]),
+        window.ApiClient.getLoans ? window.ApiClient.getLoans().catch(() => []) : Promise.resolve([]),
+        window.ApiClient.getDeposits ? window.ApiClient.getDeposits().catch(() => ({ deposits: [] })) : Promise.resolve({ deposits: [] })
       ]);
       state.accounts = Array.isArray(accounts) ? accounts : [];
       state.articles = Array.isArray(articles) ? articles : [];
-      state.transfers = Array.isArray(transfers) ? transfers : [];
+      state.creditCards = Array.isArray(creditCards) ? creditCards : [];
+      state.loans = Array.isArray(loans) ? loans : [];
+      state.depositsSummary = depositsSummary || { total_saved: '0.00', deposits: [] };
       renderAccountSelects();
       renderArticlesSelect();
       renderAccountsCards();
       renderHistoryAccountSelect();
-      renderTransfersHistory();
+      await loadSelectedHistory();
     } catch (err) {
-      showTransferBanner(err.message || 'Не удалось загрузить данные переводов с сервера.');
+      showTransferBanner(err.message || 'Не удалось загрузить данные с сервера.');
     }
   }
 
@@ -343,6 +492,18 @@ window.TransferModal = (() => {
 
     let hasClientError = false;
 
+    const fromAcc = state.accounts.find((a) => String(a.account_id) === String(fromRaw));
+    if (fromAcc && (fromAcc.account_kind === 'credit_card' || fromAcc.account_kind === 'deposit')) {
+      setTransferFieldError('from_account_id', 'Перевод с этого типа счёта недоступен');
+      hasClientError = true;
+    }
+
+    const toAcc = state.accounts.find((a) => String(a.account_id) === String(toRaw));
+    if (toAcc && (toAcc.account_kind === 'credit_card' || toAcc.account_kind === 'deposit')) {
+      setTransferFieldError('to_account_id', 'Перевод на этот тип счёта недоступен');
+      hasClientError = true;
+    }
+
     if (!fromRaw) {
       setTransferFieldError('from_account_id', 'Выберите счёт отправителя');
       hasClientError = true;
@@ -353,12 +514,6 @@ window.TransferModal = (() => {
     }
     if (fromRaw && toRaw && fromRaw === toRaw) {
       setTransferFieldError('to_account_id', 'Счета отправителя и получателя должны различаться');
-      hasClientError = true;
-    }
-
-    const fromAcc = state.accounts.find((a) => String(a.account_id) === String(fromRaw));
-    if (fromAcc && fromAcc.account_kind === 'credit_card') {
-      setTransferFieldError('from_account_id', 'Перевод с кредитной карты не поддерживается');
       hasClientError = true;
     }
 
@@ -396,7 +551,7 @@ window.TransferModal = (() => {
       dom.transferAmountInput.value = '';
       dom.transferCommentInput.value = '';
       setSaveStatus('saved');
-      showToast('Перевод выполнен и сохранён в базе данных.');
+      showToast('Перевод выполнен.');
       await loadData();
     } catch (err) {
       setSaveStatus('saved');
@@ -419,12 +574,12 @@ window.TransferModal = (() => {
     try {
       await window.ApiClient.deleteOperation(operationId);
       setSaveStatus('saved');
-      showToast('Перевод удалён, остатки счетов пересчитаны.');
+      showToast('Операция удалена, остатки пересчитаны.');
       await loadData();
     } catch (err) {
       setSaveStatus('saved');
       buttonEl.disabled = false;
-      showToast(err.message || 'Не удалось удалить перевод.');
+      showToast(err.message || 'Не удалось удалить операцию.');
     }
   }
 
@@ -463,7 +618,7 @@ window.TransferModal = (() => {
     });
 
     dom.historyAccountSelect?.addEventListener('change', () => {
-      renderTransfersHistory();
+      loadSelectedHistory();
     });
 
     dom.transferForm.addEventListener('submit', handleTransferSubmit);

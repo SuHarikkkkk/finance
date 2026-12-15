@@ -278,7 +278,7 @@
           <div class="section-header-bar">
             <div>
               <h2 class="section-title">Депозиты</h2>
-              <p class="section-subtitle">Список вкладов, общий баланс, расчёт и начисление процентов, пополнение</p>
+              <p class="section-subtitle">Список вкладов, общий баланс, расчёт и начисление процентов, пополнение и закрытие</p>
             </div>
             <div class="topbar-actions">
               <button id="refresh-dep-section-btn" type="button" class="toolbar-btn">Обновить</button>
@@ -569,7 +569,16 @@
               </div>
 
               <div class="panel-card">
-                <h3 class="panel-title">История переводов</h3>
+                <div class="panel-head-inline">
+                  <h3 class="panel-title">История переводов</h3>
+                  <select
+                    id="history-account-select"
+                    class="text-input history-select"
+                    aria-label="Выберите счёт, депозит, кредитную карту или займ для просмотра истории"
+                  >
+                    <option value="">Выберите счёт, депозит, карту или займ</option>
+                  </select>
+                </div>
                 <div class="table-wrap">
                   <table class="classic-table" aria-label="История переводов">
                     <thead>
@@ -584,7 +593,7 @@
                     </thead>
                     <tbody id="transfers-history-tbody">
                       <tr>
-                        <td colspan="6" class="muted-cell">Загрузка истории переводов…</td>
+                        <td colspan="6" class="muted-cell">Выберите счёт, депозит, кредитную карту или займ, чтобы посмотреть историю операций.</td>
                       </tr>
                     </tbody>
                   </table>
@@ -595,7 +604,45 @@
         </div>
       </div>
     </div>
-    
+
+    <!-- Модальное окно закрытия депозита -->
+    <div id="close-deposit-modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="close-deposit-modal-title">
+      <div class="modal-window">
+        <div class="modal-header">
+          <div>
+            <h2 id="close-deposit-modal-title" class="modal-title">Закрытие депозита</h2>
+            <p id="close-deposit-subtitle" class="modal-subtitle"></p>
+          </div>
+          <button id="close-deposit-modal-btn" type="button" class="icon-close-btn" aria-label="Закрыть окно" title="Закрыть (Esc)">✕</button>
+        </div>
+
+        <div class="modal-body">
+          <form id="close-deposit-form" class="transfer-form" novalidate>
+            <div id="close-deposit-balance-info" class="info-banner"></div>
+
+            <div id="close-deposit-target-group" class="field-group">
+              <label for="close-deposit-target-select" class="field-label">Счёт зачисления остатка *</label>
+              <select id="close-deposit-target-select" class="text-input">
+                <option value="">Выберите счёт или копилку</option>
+              </select>
+            </div>
+
+            <div class="field-group">
+              <label for="close-deposit-date-input" class="field-label">Дата закрытия *</label>
+              <input id="close-deposit-date-input" type="date" class="text-input" />
+            </div>
+
+            <div id="close-deposit-error" class="form-alert hidden" role="alert"></div>
+
+            <div class="form-actions">
+              <button id="submit-close-deposit-btn" type="submit" class="primary-btn">Завершить</button>
+              <button id="cancel-close-deposit-btn" type="button" class="secondary-btn">Отмена</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
     <div id="toast-banner" class="toast-banner hidden" role="status" aria-live="polite"></div>
   </main>
 

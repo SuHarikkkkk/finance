@@ -127,6 +127,29 @@ window.ApiClient = (() => {
     });
   }
 
+  function withdrawDeposit(depositId, payload) {
+    return request(`/api/deposits/${encodeURIComponent(depositId)}/withdraw`, {
+      method: 'POST',
+      body: payload
+    });
+  }
+
+  function closeDeposit(depositId, payload) {
+    return request(`/api/deposits/${encodeURIComponent(depositId)}/close`, {
+      method: 'POST',
+      body: payload
+    });
+  }
+
+  function getOperations(params = {}) {
+    const query = new URLSearchParams({ limit: '200', ...params });
+    return request(`/api/operations?${query.toString()}`);
+  }
+
+  function getLoans() {
+    return request('/api/loans');
+  }
+
   function previewDepositInterest(depositId, asOf) {
     const query = asOf ? `?as_of=${encodeURIComponent(asOf)}` : '';
     return request(`/api/deposits/${encodeURIComponent(depositId)}/interest${query}`);
@@ -149,6 +172,7 @@ window.ApiClient = (() => {
     getArticles,
     createTransfer,
     getTransfers,
+    getOperations,
     deleteOperation,
     getCreditCards,
     createCreditCard,
@@ -156,7 +180,10 @@ window.ApiClient = (() => {
     getDeposits,
     createDeposit,
     topupDeposit,
+    withdrawDeposit,
+    closeDeposit,
     previewDepositInterest,
-    accrueDeposit
+    accrueDeposit,
+    getLoans
   };
 })();
