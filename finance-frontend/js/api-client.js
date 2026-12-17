@@ -2,10 +2,12 @@
  * Клиент для взаимодействия фронтенда с finance-backend (Express + PostgreSQL).
  */
 window.ApiClient = (() => {
-  const DEFAULT_BASE_URL = 'http://localhost:3000';
+  const DEFAULT_BASE_URL = '';
 
   function getBaseUrl() {
-    return window.APP_API_BASE_URL || DEFAULT_BASE_URL;
+    return typeof window.APP_API_BASE_URL === 'string'
+      ? window.APP_API_BASE_URL
+      : DEFAULT_BASE_URL;
   }
 
   async function request(path, options = {}) {
@@ -23,9 +25,7 @@ window.ApiClient = (() => {
         body: options.body ? JSON.stringify(options.body) : undefined
       });
     } catch (_networkErr) {
-      const err = new Error(
-        'Не удалось подключиться к бэкенду (http://localhost:3000). Проверьте, запущен ли сервер и база PostgreSQL.'
-      );
+      const err = new Error('Ошибка сети. Попробуйте повторить запрос позже.');
       err.isNetworkError = true;
       err.status = 0;
       throw err;
