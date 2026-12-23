@@ -36,7 +36,7 @@ window.TransferModal = (() => {
     transferFormError: document.getElementById('transfer-form-error'),
     submitTransferBtn: document.getElementById('submit-transfer-btn'),
     resetTransferBtn: document.getElementById('reset-transfer-btn'),
-    accountsList: document.getElementById('accounts-list'),
+    accountsList: document.getElementById('transfer-accounts-list'),
     historyAccountSelect: document.getElementById('history-account-select'),
     transfersHistoryTbody: document.getElementById('transfers-history-tbody')
   };
@@ -207,6 +207,7 @@ window.TransferModal = (() => {
   }
 
   function renderAccountsCards() {
+    if (!dom.accountsList) return;
     dom.accountsList.innerHTML = '';
 
     const visibleAccounts = state.accounts.filter((acc) => {
@@ -277,10 +278,10 @@ window.TransferModal = (() => {
 
     const loans = Array.isArray(state.loans) ? state.loans : [];
     loans.forEach((loan) => {
-      const id = Number(loan.account_id ?? loan.loan_account_id ?? loan.id);
+      const id = Number(loan.account_id ?? loan.loan_account_id ?? loan.loan_id ?? loan.id);
       if (!id || seenIds.has(id)) return;
       seenIds.add(id);
-      const loanName = loan.loan_name || loan.account_name || loan.name || `Займ #${id}`;
+      const loanName = loan.lender_name || loan.loan_name || loan.account_name || loan.name || `Займ #${id}`;
       targets.push({
         id,
         name: loanName,
@@ -443,7 +444,7 @@ window.TransferModal = (() => {
 
     showTransferBanner('');
     try {
-      const [accounts, articles, creditCards, loans, depositsSummary] = await Promise.all([
+      const [accounts, articles, creditCards, loansRes, depositsSummary] = await Promise.all([
         window.ApiClient.getAccounts(),
         window.ApiClient.getArticles(),
         window.ApiClient.getCreditCards ? window.ApiClient.getCreditCards().catch(() => []) : Promise.resolve([]),
@@ -453,7 +454,13 @@ window.TransferModal = (() => {
       state.accounts = Array.isArray(accounts) ? accounts : [];
       state.articles = Array.isArray(articles) ? articles : [];
       state.creditCards = Array.isArray(creditCards) ? creditCards : [];
-      state.loans = Array.isArray(loans) ? loans : [];
+      const loansList = Array.isArray(loansRes) ? loansRes : (loansRes?.loans || []);
+      state.loans = loansList;
+      state.loansSummary = {
+        total_remaining: loansRes?.total_remaining || '0.00',
+        overdue_count: loansRes?.overdue_count || 0,
+        loans: loansList
+      };
       state.depositsSummary = depositsSummary || { total_saved: '0.00', deposits: [] };
       renderAccountSelects();
       renderArticlesSelect();
@@ -554,7 +561,7 @@ window.TransferModal = (() => {
       showToast('Перевод выполнен.');
       await loadData();
     } catch (err) {
-      setSaveStatus('saved');
+      setSaveStatus('error');
       if (err.details && typeof err.details === 'object') {
         Object.entries(err.details).forEach(([field, msg]) => {
           setTransferFieldError(field, String(msg));
@@ -577,7 +584,7 @@ window.TransferModal = (() => {
       showToast('Операция удалена, остатки пересчитаны.');
       await loadData();
     } catch (err) {
-      setSaveStatus('saved');
+      setSaveStatus('error');
       buttonEl.disabled = false;
       showToast(err.message || 'Не удалось удалить операцию.');
     }

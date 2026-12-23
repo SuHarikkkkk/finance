@@ -95,7 +95,6 @@ window.ApiClient = (() => {
     });
   }
 
-  // Кредитные карты
   function getCreditCards() {
     return request('/api/credit-cards');
   }
@@ -111,7 +110,6 @@ window.ApiClient = (() => {
     });
   }
 
-  // Депозиты
   function getDeposits() {
     return request('/api/deposits');
   }
@@ -146,8 +144,54 @@ window.ApiClient = (() => {
     return request(`/api/operations?${query.toString()}`);
   }
 
-  function getLoans() {
-    return request('/api/loans');
+  function getLoans(params = {}) {
+    const qs = new URLSearchParams(params).toString();
+    return request(`/api/loans${qs ? `?${qs}` : ''}`);
+  }
+
+  function getLoan(loanId, params = {}) {
+    const qs = new URLSearchParams(params).toString();
+    return request(`/api/loans/${encodeURIComponent(loanId)}${qs ? `?${qs}` : ''}`);
+  }
+
+  function createLoan(payload) {
+    return request('/api/loans', { method: 'POST', body: payload });
+  }
+
+  function patchLoan(loanId, payload) {
+    return request(`/api/loans/${encodeURIComponent(loanId)}`, {
+      method: 'PATCH',
+      body: payload
+    });
+  }
+
+  function createLoanPayment(loanId, payload) {
+    return request(`/api/loans/${encodeURIComponent(loanId)}/payments`, {
+      method: 'POST',
+      body: payload
+    });
+  }
+
+  function deleteLoanPayment(loanId, paymentId) {
+    return request(
+      `/api/loans/${encodeURIComponent(loanId)}/payments/${encodeURIComponent(paymentId)}`,
+      { method: 'DELETE' }
+    );
+  }
+
+  function getAnnualBudget(year) {
+    return request(`/api/budget/annual?year=${encodeURIComponent(year)}`);
+  }
+
+  function setAnnualBudgetCell(payload) {
+    return request('/api/budget/annual/cell', { method: 'PUT', body: payload });
+  }
+
+  function getBudgetBalance({ year, granularity = 'month', today } = {}) {
+    const params = { granularity };
+    if (year !== undefined && year !== null && year !== '') params.year = String(year);
+    if (today) params.today = String(today);
+    return request(`/api/budget/balance?${new URLSearchParams(params).toString()}`);
   }
 
   function previewDepositInterest(depositId, asOf) {
@@ -184,6 +228,14 @@ window.ApiClient = (() => {
     closeDeposit,
     previewDepositInterest,
     accrueDeposit,
-    getLoans
+    getLoans,
+    getLoan,
+    createLoan,
+    patchLoan,
+    createLoanPayment,
+    deleteLoanPayment,
+    getAnnualBudget,
+    setAnnualBudgetCell,
+    getBudgetBalance
   };
 })();

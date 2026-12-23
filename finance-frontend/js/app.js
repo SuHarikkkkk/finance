@@ -12,22 +12,21 @@
     triggerAutoSaveFeedback
   } = window.AppCore;
 
-  // Инициализация отдельных экранов и модальных окон
   window.AuthView.init();
   window.BudgetView.init();
   window.TransferModal.init();
   window.CreditCardsSection?.init();
   window.DepositsSection?.init();
+  window.LoansSection?.init();
+  window.ReconciliationSection?.init();
   window.DataSection.init();
 
-  // Переключение вкладок главного меню
   dom.mainNav.addEventListener('click', (event) => {
     const btn = event.target.closest('.nav-tab');
     if (!btn) return;
     switchSection(btn.dataset.section);
   });
 
-  // Отменить / Вернуть
   dom.undoBtn.addEventListener('click', () => {
     if (state.undoStack.length === 0) return;
     state.redoStack.push(window.BudgetRepository.getSnapshot());
@@ -50,7 +49,6 @@
     if (state.activeSection === 'data') window.DataSection.loadData();
   });
 
-  // Выход из аккаунта
   dom.logoutBtn.addEventListener('click', () => {
     window.AuthService.logout();
     state.authMode = 'login';
@@ -59,11 +57,16 @@
     showAuth();
   });
 
-  // Глобальные горячие клавиши (Escape, Ctrl+Z, Ctrl+Y)
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && state.transferModalOpen) {
-      window.TransferModal.close();
-      return;
+    if (event.key === 'Escape') {
+      if (state.reconciliationModalOpen && window.ReconciliationSection?.close) {
+        window.ReconciliationSection.close();
+        return;
+      }
+      if (state.transferModalOpen) {
+        window.TransferModal.close();
+        return;
+      }
     }
 
     if (dom.workspaceScreen.classList.contains('hidden')) return;
@@ -79,7 +82,6 @@
     }
   });
 
-  // Восстановление активной сессии при старте
   const existingSession = window.AuthService.getSession();
   if (existingSession && existingSession.email) {
     showWorkspace(existingSession.email);

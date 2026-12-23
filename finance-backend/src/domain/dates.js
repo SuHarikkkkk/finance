@@ -1,33 +1,10 @@
-<<<<<<< HEAD
-export function todayStr() {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  const d = String(now.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
-
-export function parseUtcDate(dateStr) {
-  const [y, m, d] = String(dateStr).split('-').map(Number);
-  return new Date(Date.UTC(y, m - 1, d));
-}
-
-export function formatUtcDate(dateObj) {
-  return dateObj.toISOString().slice(0, 10);
-}
-
-export function diffDays(fromStr, toStr) {
-  const ms = parseUtcDate(toStr).getTime() - parseUtcDate(fromStr).getTime();
-  return Math.floor(ms / 86_400_000);
-}
-=======
 // Даты — строки 'ГГГГ-ММ-ДД'. Вся арифметика в UTC, без сдвигов часовых поясов.
 const pad = (n, w = 2) => String(n).padStart(w, '0');
 
 export const fmt = (y, m, d) => `${pad(y, 4)}-${pad(m)}-${pad(d)}`;
 
 export function parseDate(s) {
-  const [y, m, d] = s.split('-').map(Number);
+  const [y, m, d] = String(s).split('-').map(Number);
   return { y, m, d };
 }
 
@@ -66,4 +43,3 @@ export const fmtRu = (s) => {
   const { y, m, d } = parseDate(s);
   return `${pad(d)}.${pad(m)}.${y}`;
 };
->>>>>>> 2d39aff (сделаны текущие задачи и подключена БД)

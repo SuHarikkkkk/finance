@@ -119,8 +119,8 @@
             </button>
           </div>
 
-          <div id="save-indicator" class="save-indicator is-saved" role="status" aria-live="polite">
-            <span id="save-status-text">Сохранено</span>
+          <div id="save-indicator" class="save-indicator" role="status" aria-live="polite">
+            <span id="save-status-text">Ожидание</span>
           </div>
 
           <span class="header-divider" aria-hidden="true"></span>
@@ -149,6 +149,10 @@
             </div>
 
             <div class="budget-right-actions">
+              <button id="open-reconciliation-modal-btn" type="button" class="toolbar-btn">
+                ✓ Сверка баланса
+              </button>
+
               <button id="open-transfer-modal-btn" type="button" class="toolbar-btn toolbar-btn-accent">
                 ⇄ Перевод между счетами
               </button>
@@ -385,6 +389,112 @@
           </div>
         </section>
 
+        <!-- Раздел: Займы -->
+        <section id="section-loans" class="hidden" aria-label="Займы">
+          <div class="section-header-bar">
+            <div>
+              <h2 class="section-title">Займы</h2>
+              <p class="section-subtitle">Список займов, контроль сроков возврата, проценты и частичное погашение</p>
+            </div>
+            <div class="topbar-actions">
+              <select id="loans-status-filter" class="text-input history-select" aria-label="Фильтр по статусу займов">
+                <option value="">Все займы</option>
+                <option value="active">Активные</option>
+                <option value="closed">Закрытые</option>
+              </select>
+              <button id="refresh-loans-btn" type="button" class="toolbar-btn">Обновить</button>
+            </div>
+          </div>
+
+          <div id="loans-connection-banner" class="info-banner hidden" role="status"></div>
+
+          <div class="data-grid">
+            <div class="data-col-main">
+              <div class="panel-card">
+                <div class="panel-head-inline">
+                  <h3 class="panel-title">Список займов</h3>
+                  <span id="loans-summary" class="muted-inline"></span>
+                </div>
+                <div id="loans-list" class="finance-cards-stack">
+                  <p class="muted-text">Загрузка займов…</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="data-col-side">
+              <div class="panel-card">
+                <h3 class="panel-title">Новый займ</h3>
+                <form id="create-loan-form" class="transfer-form" novalidate>
+                  <div class="field-group">
+                    <label for="loan-lender-input" class="field-label">Кредитор / название *</label>
+                    <input id="loan-lender-input" type="text" maxlength="150" class="text-input" placeholder="Например: Займ у друга или Банк" />
+                  </div>
+                  <div class="form-row-2">
+                    <div class="field-group">
+                      <label for="loan-amount-input" class="field-label">Сумма займа, ₽ *</label>
+                      <input id="loan-amount-input" type="text" class="text-input" placeholder="30000" />
+                    </div>
+                    <div class="field-group">
+                      <label for="loan-rate-input" class="field-label">Ставка, % годовых</label>
+                      <input id="loan-rate-input" type="text" class="text-input" value="0" />
+                    </div>
+                  </div>
+                  <div class="form-row-2">
+                    <div class="field-group">
+                      <label for="loan-receive-date-input" class="field-label">Дата получения *</label>
+                      <input id="loan-receive-date-input" type="date" class="text-input" />
+                    </div>
+                    <div class="field-group">
+                      <label for="loan-due-date-input" class="field-label">Срок возврата *</label>
+                      <input id="loan-due-date-input" type="date" class="text-input" />
+                    </div>
+                  </div>
+                  <div class="field-group">
+                    <label for="loan-account-select" class="field-label">Счёт зачисления *</label>
+                    <select id="loan-account-select" class="text-input"></select>
+                  </div>
+                  <div id="loan-create-error" class="form-alert hidden" role="alert"></div>
+                  <div class="form-actions">
+                    <button id="submit-create-loan-btn" type="submit" class="primary-btn">Добавить займ</button>
+                  </div>
+                </form>
+              </div>
+
+              <div class="panel-card">
+                <h3 class="panel-title">Частичное или полное погашение</h3>
+                <form id="loan-payment-form" class="transfer-form" novalidate>
+                  <div class="field-group">
+                    <label for="loan-payment-loan-select" class="field-label">Займ *</label>
+                    <select id="loan-payment-loan-select" class="text-input"></select>
+                  </div>
+                  <div class="field-group">
+                    <label for="loan-payment-account-select" class="field-label">Счёт списания *</label>
+                    <select id="loan-payment-account-select" class="text-input"></select>
+                  </div>
+                  <div class="form-row-2">
+                    <div class="field-group">
+                      <label for="loan-payment-amount-input" class="field-label">Сумма платежа, ₽ *</label>
+                      <input id="loan-payment-amount-input" type="text" class="text-input" placeholder="5000" />
+                    </div>
+                    <div class="field-group">
+                      <label for="loan-payment-date-input" class="field-label">Дата платежа *</label>
+                      <input id="loan-payment-date-input" type="date" class="text-input" />
+                    </div>
+                  </div>
+                  <div class="field-group">
+                    <label for="loan-payment-comment-input" class="field-label">Комментарий</label>
+                    <input id="loan-payment-comment-input" type="text" class="text-input" placeholder="Частичное погашение" />
+                  </div>
+                  <div id="loan-payment-error" class="form-alert hidden" role="alert"></div>
+                  <div class="form-actions">
+                    <button id="submit-loan-payment-btn" type="submit" class="primary-btn">Внести платёж</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+        </section>
+
         <!-- Раздел 7: Данные и управление счетами -->
         <section id="section-data" class="data-view hidden" aria-label="Данные и счета">
           <div class="section-header-bar">
@@ -484,6 +594,73 @@
       </div>
     </section>
 
+    <!-- Модальное окно сверки баланса -->
+    <div id="reconciliation-modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="reconciliation-modal-title">
+      <div class="modal-window modal-window-wide">
+        <div class="modal-header">
+          <div>
+            <h2 id="reconciliation-modal-title" class="modal-title">Сверка баланса</h2>
+            <p class="modal-subtitle">Остаток на начало, доходы и расходы (факт / план), чистый поток и прогноз по периодам</p>
+          </div>
+          <div class="topbar-actions">
+            <button id="rec-refresh-btn" type="button" class="toolbar-btn">Обновить</button>
+            <button id="close-reconciliation-modal-btn" type="button" class="icon-close-btn" aria-label="Закрыть окно" title="Закрыть (Esc)">✕</button>
+          </div>
+        </div>
+
+        <div class="modal-body">
+          <form id="reconciliation-filter-form" class="form-row-2" novalidate style="margin-bottom: 12px;">
+            <div class="field-group">
+              <label for="rec-year-input" class="field-label">Год</label>
+              <input id="rec-year-input" type="number" min="2000" max="2100" class="text-input" />
+            </div>
+            <div class="field-group">
+              <label for="rec-granularity-select" class="field-label">Период</label>
+              <select id="rec-granularity-select" class="text-input">
+                <option value="month">Месяц</option>
+                <option value="quarter">Квартал</option>
+                <option value="week">Неделя</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="rec-today-input" class="field-label">Опорная дата</label>
+              <input id="rec-today-input" type="date" class="text-input" />
+            </div>
+            <div class="field-group" style="justify-content: flex-end;">
+              <button type="submit" class="primary-btn">Применить</button>
+            </div>
+          </form>
+
+          <div id="rec-error" class="form-alert hidden" role="alert" style="margin-bottom: 12px;"></div>
+          <div id="rec-banner" class="info-banner hidden" role="status"></div>
+
+          <div class="panel-card">
+            <div class="table-wrap">
+              <table class="classic-table" aria-label="Результаты сверки баланса">
+                <thead>
+                  <tr>
+                    <th>Период</th>
+                    <th>Статус</th>
+                    <th class="num-col">На начало, ₽</th>
+                    <th class="num-col">Доходы (факт / план), ₽</th>
+                    <th class="num-col">Расходы (факт / план), ₽</th>
+                    <th class="num-col">Чистый поток (факт), ₽</th>
+                    <th class="num-col">Факт на конец, ₽</th>
+                    <th class="num-col">Прогноз на конец, ₽</th>
+                  </tr>
+                </thead>
+                <tbody id="rec-tbody">
+                  <tr>
+                    <td colspan="8" class="muted-cell">Загрузка результатов сверки…</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Модальное окно переводов между счетами -->
     <div id="transfer-modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="transfer-modal-title">
       <div class="modal-window modal-window-wide">
@@ -563,7 +740,7 @@
                 <div class="panel-head-inline">
                   <h3 class="panel-title">Счета и остатки</h3>
                 </div>
-                <div id="accounts-list" class="accounts-list">
+                <div id="transfer-accounts-list" class="accounts-list">
                   <p class="muted-text">Загрузка счетов…</p>
                 </div>
               </div>
@@ -648,6 +825,14 @@
 
   <script src="js/crypto-store.js"></script>
   <script src="js/auth-service.js"></script>
+  <script>
+    if (
+      (location.hostname === '127.0.0.1' || location.hostname === 'localhost') &&
+      location.port === '5500'
+    ) {
+     window.APP_API_BASE_URL = 'http://127.0.0.1:3000';
+    }
+  </script>
   <script src="js/api-client.js"></script>
   <script src="js/budget-repository.js"></script>
   <script src="js/app-core.js"></script>
@@ -656,6 +841,8 @@
   <script src="js/transfer-modal.js"></script>
   <script src="js/credit-cards-section.js"></script>
   <script src="js/deposits-section.js"></script>
+  <script src="js/loans-section.js"></script>
+  <script src="js/reconciliation-section.js"></script>
   <script src="js/data-section.js"></script>
   <script src="js/placeholder-section.js"></script>
   <script src="js/app.js"></script>

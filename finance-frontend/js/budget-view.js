@@ -1,16 +1,14 @@
-/**
- * Раздел «Бюджет»: главная таблица план/факт/отклонение, масштаб и навигация по периодам.
- */
 window.BudgetView = (() => {
   const {
     state,
     onSectionActivate,
     showToast,
-    triggerAutoSaveFeedback,
-    pushUndoSnapshot,
+    setSaveStatus,
+    getTodayISO,
     formatAmount,
     formatDeviation,
     getDeviationClass,
+    normalizeMoneyInput,
     createEl
   } = window.AppCore;
 
@@ -26,23 +24,221 @@ window.BudgetView = (() => {
     budgetTfoot: document.getElementById('budget-tfoot')
   };
 
+  let useBackend = false;
+  let backendError = '';
+  let backendYear = Number(getTodayISO().slice(0, 4));
+  let backendArticles = [];
+  let backendAnnual = null;
+  let backendBalance = null;
+  let loadingBackend = false;
+
+  const MONTH_NAMES = [
+    'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
+    'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'
+  ];
+
   function getOrderedVisiblePeriods() {
-    const allPeriods = window.BudgetRepository.getPeriods(state.budgetScale);
-    if (allPeriods.length === 0) return [];
+    if (!useBackend || !backendAnnual) return [];
 
-    const current = allPeriods.find((p) => p.is_current);
-    const others = allPeriods.filter((p) => !p.is_current);
+    const todayIso = getTodayISO();
+    const currentMonth = Number(todayIso.slice(5, 7));
 
-    if (others.length === 0) return current ? [current] : [];
+    if (state.budgetScale === 'month') {
+      const list = Array.from({ length: 12 }, (_, idx) => {
+        const m = idx + 1;
+        const mm = String(m).padStart(2, '0');
+        return {
+          period_id: `m-${backendYear}-${mm}`,
+          year: backendYear,
+          month: m,
+          label: MONTH_NAMES[idx],
+          sub_label: `${mm}.${backendYear}`,
+          is_current: m === currentMonth,
+          is_future: m > currentMonth
+        };
+      });
+      const current = list.find((p) => p.is_current);
+      const others = list.filter((p) => !p.is_current);
+      const offset = others.length ? ((state.periodOffset % others.length) + others.length) % others.length : 0;
+      const rotated = [...others.slice(offset), ...others.slice(0, offset)];
+      return current ? [current, ...rotated] : rotated;
+    }
 
-    const normalizedOffset = ((state.periodOffset % others.length) + others.length) % others.length;
-    const rotatedOthers = [
-      ...others.slice(normalizedOffset),
-      ...others.slice(0, normalizedOffset)
-    ];
+    if (state.budgetScale === 'quarter') {
+      const currentQ = Math.ceil(currentMonth / 3);
+      const list = [1, 2, 3, 4].map((q) => ({
+        period_id: `q-${backendYear}-${q}`,
+        year: backendYear,
+        quarter: q,
+        label: `${q} квартал`,
+        sub_label: `${backendYear}`,
+        is_current: q === currentQ,
+        is_future: q > currentQ
+      }));
+      const current = list.find((p) => p.is_current);
+      const others = list.filter((p) => !p.is_current);
+      const offset = others.length ? ((state.periodOffset % others.length) + others.length) % others.length : 0;
+      const rotated = [...others.slice(offset), ...others.slice(0, offset)];
+      return current ? [current, ...rotated] : rotated;
+    }
 
-    return current ? [current, ...rotatedOthers] : rotatedOthers;
+    const rows = Array.isArray(backendBalance?.rows) ? backendBalance.rows : [];
+    if (!rows.length) return [];
+
+    const list = rows.map((r, i) => ({
+      period_id: r.period_start || `w-${i}`,
+      label: r.label || `Нед ${i + 1}`,
+      sub_label: `${r.period_start} – ${r.period_end}`,
+      is_current: r.state === 'current',
+      is_future: r.state === 'future',
+      balanceRow: r
+    }));
+    const currentIdx = list.findIndex((p) => p.is_current);
+    const baseIdx = currentIdx >= 0 ? currentIdx : 0;
+    const start = Math.max(0, Math.min(list.length - 1, baseIdx + state.periodOffset));
+    return list.slice(start, start + 4);
   }
+
+  function findBackendArticleNode(articleId, articleType) {
+    const group = articleType === 'income'
+      ? (backendAnnual?.income?.articles || [])
+      : (backendAnnual?.expense?.articles || []);
+
+    const walk = (nodes) => {
+      for (const n of nodes || []) {
+        if (Number(n.article_id) === Number(articleId)) return n;
+        const found = walk(n.children);
+        if (found) return found;
+      }
+      return null;
+    };
+    return walk(group);
+  }
+
+  function getArticlePeriodValues(article, period, articleType) {
+    if (!useBackend || !backendAnnual) return { plan: 0, fact: 0 };
+
+    if (state.budgetScale === 'month' || state.budgetScale === 'quarter') {
+      const node = findBackendArticleNode(article.article_id, articleType);
+      if (!node) return { plan: 0, fact: 0 };
+      const cell = state.budgetScale === 'month'
+        ? node.months?.[period.month - 1]
+        : node.quarters?.[period.quarter - 1];
+      return {
+        plan: Number(cell?.plan) || 0,
+        fact: Number(cell?.fact) || 0
+      };
+    }
+
+    return { plan: 0, fact: 0 };
+  }
+
+  function getBackendOrderedArticles(articleType) {
+    if (!useBackend || !Array.isArray(backendArticles) || !backendArticles.length) {
+      return [];
+    }
+
+    const typed = backendArticles
+      .filter((a) => a.article_type === articleType)
+      .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
+
+    const roots = typed.filter((a) => !a.parent_article_id);
+    const ordered = [];
+    roots.forEach((root) => {
+      ordered.push({ ...root, isChild: false });
+      typed
+        .filter((c) => c.parent_article_id === root.article_id)
+        .forEach((child) => ordered.push({ ...child, isChild: true }));
+    });
+    return ordered;
+  }
+
+  let isSavingCell = false;
+
+function startInlineEditPlanCell(td, { article, period, currentPlan }) {
+  if (!useBackend || state.budgetScale !== 'month' || !period.month) {
+    showToast('Ручное изменение плана доступно в масштабе «Месяц».');
+    return;
+  }
+  if (td.querySelector('input.cell-inline-input')) return;
+
+  const prevText = td.textContent;
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.inputMode = 'decimal';
+  input.className = 'cell-inline-input';
+  input.value = String(currentPlan ?? 0);
+  input.style.width = '100%';
+  input.style.boxSizing = 'border-box';
+
+  td.textContent = '';
+  td.appendChild(input);
+  input.focus();
+  input.select();
+
+  let finished = false;
+
+  const cancel = () => {
+    if (finished) return;
+    finished = true;
+    td.textContent = prevText;
+  };
+
+  const commit = async () => {
+    if (finished || isSavingCell) return;
+    finished = true;
+
+    const raw = input.value.trim();
+    if (raw === '') {
+      td.textContent = prevText;
+      return;
+    }
+
+    const moneyRes = normalizeMoneyInput(raw, { allowZero: true });
+    if (!moneyRes.ok) {
+      td.textContent = prevText;
+      showToast(moneyRes.message);
+      return;
+    }
+
+    isSavingCell = true;
+    setSaveStatus('saving');
+    td.textContent = '…';
+
+    try {
+      await window.ApiClient.setAnnualBudgetCell({
+        article_id: Number(article.article_id),
+        year: backendYear,
+        month: period.month,
+        amount: moneyRes.value
+      });
+      setSaveStatus('saved');
+      showToast('План обновлён.');
+      await loadBackendData();
+    } catch (err) {
+      setSaveStatus('error');
+      td.textContent = prevText;
+      const details = err?.details ? ` (${JSON.stringify(err.details)})` : '';
+      showToast((err?.message || 'Ошибка сети. Попробуйте повторить запрос позже.') + details);
+    } finally {
+      isSavingCell = false;
+    }
+  };
+
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      input.blur();
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      cancel();
+    }
+  });
+
+  input.addEventListener('blur', () => {
+    void commit();
+  });
+}
 
   function applyCurrentPeriodSticky(cell, period, subColIndex) {
     if (!period.is_current) return;
@@ -52,59 +248,71 @@ window.BudgetView = (() => {
     if (subColIndex === 2) cell.classList.add('current-period-right');
   }
 
-  function configureDataCell(cell, { article, period, status, locked, isWeekScale }) {
+  function configureDataCell(cell, { article, period, status, canEditPlan, planValue }) {
     const cellKey = `${article.article_id}:${period.period_id}:${status}`;
     if (state.selectedCellKey === cellKey) {
       cell.classList.add('is-selected');
     }
 
-    if (locked) {
-      cell.classList.add('locked-cell');
-      cell.title = 'Период сверен — редактирование заблокировано';
-      cell.addEventListener('click', () => {
-        showToast('Период сверен: ячейки заблокированы от редактирования.');
+    if (status === 'plan' && canEditPlan) {
+      cell.classList.add('editable-cell');
+      cell.title = `${article.article_name} · ${period.label} · План (двойной клик для изменения)`;
+      cell.addEventListener('dblclick', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        startInlineEditPlanCell(cell, { article, period, currentPlan: planValue });
+      });
+      cell.addEventListener('dblclick', () => {
+        void startInlineEditPlanCell(article, period, planValue);
       });
       return;
     }
 
-    if (!isWeekScale) {
-      cell.classList.add('readonly-scale-cell');
-      cell.title = 'Режим только для чтения: переключитесь на масштаб «Неделя» для ввода';
-      return;
-    }
-
-    cell.classList.add('editable-cell');
-    const statusLabel = status === 'plan' ? 'План' : 'Факт';
-    cell.title = `${article.article_name} · ${period.label} · ${statusLabel}`;
-
-    cell.addEventListener('click', () => {
-      state.selectedCellKey = cellKey;
-      dom.budgetTable.querySelectorAll('.editable-cell.is-selected').forEach((el) => {
-        el.classList.remove('is-selected');
-      });
-      cell.classList.add('is-selected');
-      const ops = window.BudgetRepository.getOperationsForCell(article.article_id, period.period_id)
-        .filter((op) => op.operation_status === status);
-      showToast(`${article.article_name} (${period.label} · ${statusLabel}): операций — ${ops.length}.`);
-    });
-
-    cell.addEventListener('dblclick', () => {
-      showToast(`Поп-ап ввода: «${article.article_name}» · ${period.label} · ${statusLabel}.`);
-    });
+    cell.classList.add('readonly-scale-cell');
+    cell.title = 'Режим только для чтения';
   }
 
   function render() {
     const scale = state.budgetScale;
+    const canEditPlan = useBackend && scale === 'month';
     const isWeekScale = scale === 'week';
 
     dom.scaleSwitch.querySelectorAll('.seg-btn').forEach((btn) => {
       btn.classList.toggle('is-active', btn.dataset.scale === scale);
     });
-    dom.readonlyHint.classList.toggle('hidden', isWeekScale);
+    dom.readonlyHint.classList.toggle('hidden', isWeekScale || canEditPlan);
+
+    dom.budgetThead.innerHTML = '';
+    dom.budgetTbody.innerHTML = '';
+    dom.budgetTfoot.innerHTML = '';
+
+    if (loadingBackend && !useBackend) {
+      dom.periodRangeLabel.textContent = 'Загрузка…';
+      const tr = document.createElement('tr');
+      const td = createEl('td', 'muted-cell', 'Загрузка данных бюджета из БД…');
+      td.colSpan = 4;
+      tr.appendChild(td);
+      dom.budgetTbody.appendChild(tr);
+      return;
+    }
+
+    if (!useBackend) {
+      dom.periodRangeLabel.textContent = 'Нет подключения к API';
+      const tr = document.createElement('tr');
+      const td = createEl(
+        'td',
+        'muted-cell',
+        backendError || 'Эндпоинт бюджета недоступен (404)'
+      );
+      td.colSpan = 4;
+      tr.appendChild(td);
+      dom.budgetTbody.appendChild(tr);
+      return;
+    }
 
     const periods = getOrderedVisiblePeriods();
-    const incomeArticles = window.BudgetRepository.getOrderedArticlesByType('income');
-    const expenseArticles = window.BudgetRepository.getOrderedArticlesByType('expense');
+    const incomeArticles = getBackendOrderedArticles('income');
+    const expenseArticles = getBackendOrderedArticles('expense');
 
     if (periods.length > 0) {
       const firstSub = periods[0].sub_label || periods[0].label;
@@ -114,10 +322,6 @@ window.BudgetView = (() => {
       dom.periodRangeLabel.textContent = 'Нет периодов';
     }
 
-    dom.budgetThead.innerHTML = '';
-    dom.budgetTbody.innerHTML = '';
-    dom.budgetTfoot.innerHTML = '';
-
     const headRow1 = document.createElement('tr');
     const headRow2 = document.createElement('tr');
 
@@ -126,11 +330,9 @@ window.BudgetView = (() => {
     headRow1.appendChild(thArticle);
 
     periods.forEach((period) => {
-      const locked = window.BudgetRepository.isPeriodLocked(period.period_id);
       const thPeriod = createEl('th', 'period-header period-group-end');
       thPeriod.colSpan = 3;
 
-      if (locked) thPeriod.classList.add('is-locked-period');
       if (period.is_current) {
         thPeriod.classList.add('is-current-period-col', 'current-period-left', 'current-period-right');
         thPeriod.style.left = '240px';
@@ -138,7 +340,6 @@ window.BudgetView = (() => {
 
       let titleText = period.label;
       if (period.is_current) titleText += ' ★';
-      if (locked) titleText += ' 🔒';
 
       thPeriod.appendChild(createEl('span', '', titleText));
       thPeriod.appendChild(createEl('span', 'period-subdates', period.sub_label));
@@ -184,20 +385,18 @@ window.BudgetView = (() => {
         tr.appendChild(tdName);
 
         periods.forEach((period) => {
-          const locked = window.BudgetRepository.isPeriodLocked(period.period_id);
-          const plan = window.BudgetRepository.sumOperationsForArticleAndPeriod(article, period, 'plan');
-          const fact = window.BudgetRepository.sumOperationsForArticleAndPeriod(article, period, 'fact');
+          const { plan, fact } = getArticlePeriodValues(article, period, articleType);
           const deviation = plan - fact;
 
           const tdPlan = createEl('td', 'num-cell', formatAmount(plan));
           applyCurrentPeriodSticky(tdPlan, period, 0);
-          configureDataCell(tdPlan, { article, period, status: 'plan', locked, isWeekScale });
+          configureDataCell(tdPlan, { article, period, status: 'plan', canEditPlan, planValue: plan });
 
           const factText = period.is_future && fact === 0 ? '—' : formatAmount(fact);
           const tdFact = createEl('td', 'num-cell', factText);
           if (period.is_future && fact === 0) tdFact.classList.add('future-empty');
           applyCurrentPeriodSticky(tdFact, period, 1);
-          configureDataCell(tdFact, { article, period, status: 'fact', locked, isWeekScale });
+          configureDataCell(tdFact, { article, period, status: 'fact', canEditPlan: false, planValue: plan });
 
           const devText = period.is_future && fact === 0 ? '—' : formatDeviation(deviation);
           const tdDev = createEl('td', 'num-cell period-group-end', devText);
@@ -216,7 +415,6 @@ window.BudgetView = (() => {
         dom.budgetTbody.appendChild(tr);
       });
 
-      const rootArticles = articles.filter((a) => !a.isChild);
       const totalTitle = articleType === 'income' ? 'Итого доходов' : 'Итого расходов';
       const trTotal = createEl('tr', 'row-subtotal');
       trTotal.appendChild(createEl('td', 'col-article', totalTitle));
@@ -227,10 +425,14 @@ window.BudgetView = (() => {
         let totalPlan = 0;
         let totalFact = 0;
 
-        rootArticles.forEach((root) => {
-          totalPlan += window.BudgetRepository.sumOperationsForArticleAndPeriod(root, period, 'plan');
-          totalFact += window.BudgetRepository.sumOperationsForArticleAndPeriod(root, period, 'fact');
-        });
+        if (backendAnnual && (state.budgetScale === 'month' || state.budgetScale === 'quarter')) {
+          const totals = articleType === 'income' ? backendAnnual.income?.totals : backendAnnual.expense?.totals;
+          const cell = state.budgetScale === 'month'
+            ? totals?.months?.[period.month - 1]
+            : totals?.quarters?.[period.quarter - 1];
+          totalPlan = Number(cell?.plan) || 0;
+          totalFact = Number(cell?.fact) || 0;
+        }
 
         const totalDev = totalPlan - totalFact;
         totalsByPeriod[period.period_id] = { plan: totalPlan, fact: totalFact };
@@ -261,27 +463,21 @@ window.BudgetView = (() => {
       return totalsByPeriod;
     }
 
-    const incomeTotals = appendSectionRows('Доходы', incomeArticles, 'income');
-    const expenseTotals = appendSectionRows('Расходы', expenseArticles, 'expense');
+    appendSectionRows('Доходы', incomeArticles, 'income');
+    appendSectionRows('Расходы', expenseArticles, 'expense');
 
     const trBalance = createEl('tr', 'row-balance');
     trBalance.appendChild(createEl('td', 'col-article', 'Баланс на конец периода'));
 
-    const baseBalance = window.BudgetRepository.getInitialBalance();
-
     periods.forEach((period) => {
-      const inc = incomeTotals[period.period_id] || { plan: 0, fact: 0 };
-      const exp = expenseTotals[period.period_id] || { plan: 0, fact: 0 };
+      const row = period.balanceRow;
+      const forecastText = row?.forecast_closing != null ? formatAmount(row.forecast_closing) : '—';
+      const factText = row?.closing_fact != null ? formatAmount(row.closing_fact) : '—';
 
-      const planBalance = baseBalance + inc.plan - exp.plan;
-      const factBalance = baseBalance + inc.fact - exp.fact;
-
-      const tdPlan = createEl('td', 'num-cell', formatAmount(planBalance));
+      const tdPlan = createEl('td', 'num-cell', forecastText);
+      if (forecastText === '—') tdPlan.classList.add('future-empty');
       applyCurrentPeriodSticky(tdPlan, period, 0);
 
-      const factText = period.is_future && inc.fact === 0 && exp.fact === 0
-        ? '—'
-        : formatAmount(factBalance);
       const tdFact = createEl('td', 'num-cell', factText);
       if (factText === '—') tdFact.classList.add('future-empty');
       applyCurrentPeriodSticky(tdFact, period, 1);
@@ -294,58 +490,54 @@ window.BudgetView = (() => {
       trBalance.appendChild(tdEmpty);
     });
 
-    const trReconcile = createEl('tr', 'row-reconcile');
-    trReconcile.appendChild(createEl('td', 'col-article', 'Сверено'));
-
-    periods.forEach((period) => {
-      const locked = window.BudgetRepository.isPeriodLocked(period.period_id);
-      const tdRec = createEl('td', 'reconcile-cell period-group-end');
-      tdRec.colSpan = 3;
-
-      if (period.is_current) {
-        tdRec.classList.add('is-current-period-col', 'current-period-left', 'current-period-right');
-        tdRec.style.left = '240px';
-      }
-
-      const label = createEl('label', 'reconcile-label');
-      const checkbox = document.createElement('input');
-      checkbox.type = 'checkbox';
-      checkbox.className = 'reconcile-checkbox';
-      checkbox.checked = locked;
-
-      if (period.is_future) {
-        label.classList.add('is-disabled');
-        checkbox.disabled = true;
-        label.appendChild(checkbox);
-        label.appendChild(createEl('span', '', '(недоступно)'));
-      } else {
-        label.appendChild(checkbox);
-        label.appendChild(createEl('span', '', locked ? '🔒 Сверено' : 'Сверить период'));
-
-        checkbox.addEventListener('change', () => {
-          pushUndoSnapshot();
-          const nowLocked = window.BudgetRepository.togglePeriodReconcile(period.period_id);
-          triggerAutoSaveFeedback();
-          render();
-          showToast(
-            nowLocked
-              ? `Период «${period.label}» сверен и заблокирован от изменений.`
-              : `Блокировка сверки для периода «${period.label}» снята.`
-          );
-        });
-      }
-
-      tdRec.appendChild(label);
-      trReconcile.appendChild(tdRec);
-    });
-
     dom.budgetTfoot.appendChild(trBalance);
-    dom.budgetTfoot.appendChild(trReconcile);
+  }
+
+  async function loadBackendData() {
+    if (loadingBackend) return;
+    loadingBackend = true;
+    render();
+    try {
+      const health = await window.ApiClient.checkHealth();
+      state.backendOnline = Boolean(health?.online);
+      if (!state.backendOnline) {
+        useBackend = false;
+        backendAnnual = null;
+        backendBalance = null;
+        backendError = 'Бэкенд недоступен. Запустите PostgreSQL и сервер.';
+        render();
+        return;
+      }
+
+      const granularity = state.budgetScale === 'week' ? 'week' : state.budgetScale;
+      const [articles, annual, balance] = await Promise.all([
+        window.ApiClient.getArticles(),
+        window.ApiClient.getAnnualBudget(backendYear),
+        window.ApiClient.getBudgetBalance({ year: backendYear, granularity, today: getTodayISO() })
+      ]);
+      backendArticles = Array.isArray(articles) ? articles : [];
+      backendAnnual = annual || null;
+      backendBalance = balance || null;
+      useBackend = Boolean(backendAnnual);
+      backendError = useBackend ? '' : 'Эндпоинт бюджета недоступен (404)';
+      state.articles = backendArticles;
+    } catch (err) {
+      useBackend = false;
+      backendAnnual = null;
+      backendBalance = null;
+      backendError = err?.status === 404
+        ? 'Эндпоинт бюджета недоступен (404)'
+        : (err?.message || 'Ошибка загрузки бюджета из БД');
+      showToast(backendError);
+    } finally {
+      loadingBackend = false;
+      render();
+    }
   }
 
   function init() {
     onSectionActivate('budget', () => {
-      render();
+      void loadBackendData();
     });
 
     dom.scaleSwitch.addEventListener('click', (event) => {
@@ -353,7 +545,7 @@ window.BudgetView = (() => {
       if (!btn) return;
       state.budgetScale = btn.dataset.scale;
       state.periodOffset = 0;
-      render();
+      void loadBackendData();
     });
 
     dom.prevPeriodBtn.addEventListener('click', () => {
@@ -369,6 +561,7 @@ window.BudgetView = (() => {
 
   return {
     init,
-    render
+    render,
+    loadBackendData
   };
 })();

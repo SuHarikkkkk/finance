@@ -193,7 +193,7 @@ window.DepositsSection = (() => {
       closeCloseDepositModal();
       await loadData();
     } catch (err) {
-      setSaveStatus('saved');
+      setSaveStatus('error');
       closeModalDom.errorEl.textContent = err.message || 'Не удалось закрыть депозит';
       closeModalDom.errorEl.classList.remove('hidden');
     } finally {
@@ -319,7 +319,7 @@ window.DepositsSection = (() => {
             showToast(`Начислено процентов: ${formatExactMoney(res.total_interest)} ₽`);
             await loadData();
           } catch (err) {
-            setSaveStatus('saved');
+            setSaveStatus('error');
             showToast(err.message || 'Не удалось начислить проценты');
           } finally {
             accrueBtn.disabled = false;
@@ -438,7 +438,7 @@ window.DepositsSection = (() => {
       showToast(`Депозит «${name}» открыт.`);
       await loadData();
     } catch (err) {
-      setSaveStatus('saved');
+      setSaveStatus('error');
       dom.createError.textContent = err.message || 'Не удалось открыть депозит';
       dom.createError.classList.remove('hidden');
     } finally {
@@ -490,7 +490,7 @@ window.DepositsSection = (() => {
       showToast('Депозит пополнен.');
       await loadData();
     } catch (err) {
-      setSaveStatus('saved');
+      setSaveStatus('error');
       dom.topupError.textContent = err.message || 'Не удалось пополнить депозит';
       dom.topupError.classList.remove('hidden');
     } finally {

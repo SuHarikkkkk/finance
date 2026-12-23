@@ -39,7 +39,6 @@ window.DataSection = (() => {
     importJsonFileInput: document.getElementById('import-json-file-input'),
     importStatus: document.getElementById('data-import-status'),
     diagUserEmail: document.getElementById('diag-user-email'),
-    diagCryptoStatus: document.getElementById('diag-crypto-status'),
     diagHistoryCount: document.getElementById('diag-history-count'),
     diagApiUrl: document.getElementById('diag-api-url')
   };
@@ -96,7 +95,7 @@ window.DataSection = (() => {
       dom.diagHistoryCount.textContent = `${state.undoStack.length} / ${state.redoStack.length} (макс. ${MAX_HISTORY_STEPS})`;
     }
     if (dom.diagApiUrl) {
-      dom.diagApiUrl.textContent = window.ApiClient.getBaseUrl();
+      dom.diagApiUrl.textContent = window.ApiClient.getBaseUrl() || '(same-origin)';
     }
   }
 
@@ -110,7 +109,7 @@ window.DataSection = (() => {
       showToast(`Счёт «${account.account_name}» удалён.`);
       await loadData();
     } catch (err) {
-      setSaveStatus('saved');
+      setSaveStatus('error');
       buttonEl.disabled = false;
       showToast(err.message || 'Не удалось удалить счёт.');
     }
@@ -241,10 +240,9 @@ window.DataSection = (() => {
       dom.createAccountForm.reset();
       dom.accountKindSelect.value = 'bank';
       setSaveStatus('saved');
-      showToast(`Счёт «${nameRaw}» создан и сохранён в базе данных.`);
       await loadData();
     } catch (err) {
-      setSaveStatus('saved');
+      setSaveStatus('error');
       if (err.details && typeof err.details === 'object') {
         Object.entries(err.details).forEach(([field, msg]) => {
           setFieldError(field, String(msg));
@@ -303,7 +301,7 @@ window.DataSection = (() => {
         renderDiagnostics();
         dom.importStatus.textContent = `Данные успешно импортированы из файла «${file.name}».`;
         dom.importStatus.classList.remove('hidden');
-        showToast('Резервная копия успешно восстановлена.');
+        showToast('Резервная копия успешно восстановлена (локально).');
       } catch (_err) {
         dom.importStatus.textContent = 'Ошибка импорта: не удалось прочитать JSON-файл.';
         dom.importStatus.classList.remove('hidden');

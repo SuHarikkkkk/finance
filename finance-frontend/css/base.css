@@ -332,8 +332,10 @@ body {
   gap: 5px;
   font-size: 12.5px;
   font-weight: 500;
+  color: var(--text-secondary);
+  background: var(--bg-subtle);
   border-radius: 999px;
-  border: 1px solid transparent;
+  border: 1px solid var(--border-light);
   user-select: none;
 }
 
@@ -347,6 +349,12 @@ body {
   color: var(--warning);
   background: var(--warning-bg);
   border-color: var(--warning-border);
+}
+
+.save-indicator.is-error {
+  color: var(--danger);
+  background: var(--danger-soft);
+  border-color: var(--danger-border);
 }
 
 .account-box {

@@ -247,7 +247,7 @@ window.CreditCardsSection = (() => {
       showToast(`Кредитная карта «${name}» добавлена.`);
       await loadData();
     } catch (err) {
-      setSaveStatus('saved');
+      setSaveStatus('error');
       dom.formError.textContent = err.message || 'Ошибка создания карты';
       dom.formError.classList.remove('hidden');
     } finally {
@@ -299,7 +299,7 @@ window.CreditCardsSection = (() => {
       showToast('Платёж по кредитной карте проведён.');
       await loadData();
     } catch (err) {
-      setSaveStatus('saved');
+      setSaveStatus('error');
       dom.repayError.textContent = err.message || 'Не удалось провести погашение';
       dom.repayError.classList.remove('hidden');
     } finally {

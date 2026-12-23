@@ -57,11 +57,14 @@ window.AppCore = (() => {
     undoStack: [],
     redoStack: [],
     transferModalOpen: false,
+    reconciliationModalOpen: false,
     backendOnline: false,
     accounts: [],
     articles: [],
     transfers: [],
     creditCards: [],
+    loans: [],
+    loansSummary: { total_remaining: '0.00', overdue_count: 0, loans: [] },
     depositsSummary: { total_saved: '0.00', deposits: [] },
     transferSubmitting: false,
     accountSubmitting: false
@@ -81,6 +84,7 @@ window.AppCore = (() => {
     sectionBudget: document.getElementById('section-budget'),
     sectionCreditCards: document.getElementById('section-credit-cards'),
     sectionDeposits: document.getElementById('section-deposits'),
+    sectionLoans: document.getElementById('section-loans'),
     sectionData: document.getElementById('section-data'),
     sectionPlaceholder: document.getElementById('section-placeholder'),
     toastBanner: document.getElementById('toast-banner')
@@ -104,24 +108,29 @@ window.AppCore = (() => {
     }, 3400);
   }
 
+  // Статус «Сохранено» выставляется только после подтверждённого сохранения в БД.
   function setSaveStatus(status) {
+    if (!dom.saveIndicator || !dom.saveStatusText) return;
+    dom.saveIndicator.classList.remove('is-saved', 'is-saving', 'is-error');
+
     if (status === 'saving') {
-      dom.saveIndicator.classList.remove('is-saved');
       dom.saveIndicator.classList.add('is-saving');
       dom.saveStatusText.textContent = 'Сохранение…';
-    } else {
-      dom.saveIndicator.classList.remove('is-saving');
+    } else if (status === 'saved') {
       dom.saveIndicator.classList.add('is-saved');
       dom.saveStatusText.textContent = 'Сохранено';
+    } else if (status === 'error') {
+      dom.saveIndicator.classList.add('is-error');
+      dom.saveStatusText.textContent = 'Не сохранено';
+    } else {
+      dom.saveStatusText.textContent = 'Ожидание';
     }
   }
 
+  // Для локальных операций (Undo/Redo, импорт JSON): не помечает как «Сохранено в БД».
   function triggerAutoSaveFeedback() {
-    setSaveStatus('saving');
     if (saveTimer) clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => {
-      setSaveStatus('saved');
-    }, 500);
+    setSaveStatus('idle');
   }
 
   function updateHistoryButtons() {
@@ -219,6 +228,7 @@ window.AppCore = (() => {
     dom.sectionBudget.classList.add('hidden');
     if (dom.sectionCreditCards) dom.sectionCreditCards.classList.add('hidden');
     if (dom.sectionDeposits) dom.sectionDeposits.classList.add('hidden');
+    if (dom.sectionLoans) dom.sectionLoans.classList.add('hidden');
     dom.sectionData.classList.add('hidden');
     dom.sectionPlaceholder.classList.add('hidden');
 
@@ -228,6 +238,8 @@ window.AppCore = (() => {
       dom.sectionCreditCards.classList.remove('hidden');
     } else if (sectionKey === 'deposits' && dom.sectionDeposits) {
       dom.sectionDeposits.classList.remove('hidden');
+    } else if (sectionKey === 'loans' && dom.sectionLoans) {
+      dom.sectionLoans.classList.remove('hidden');
     } else if (sectionKey === 'data') {
       dom.sectionData.classList.remove('hidden');
     } else {
@@ -251,13 +263,16 @@ window.AppCore = (() => {
     dom.authScreen.classList.add('hidden');
     dom.workspaceScreen.classList.remove('hidden');
     updateHistoryButtons();
-    setSaveStatus('saved');
+    setSaveStatus('idle');
     switchSection(state.activeSection);
   }
 
   function showAuth() {
     if (window.TransferModal) {
       window.TransferModal.close();
+    }
+    if (window.ReconciliationSection?.close) {
+      window.ReconciliationSection.close();
     }
     dom.workspaceScreen.classList.add('hidden');
     dom.authScreen.classList.remove('hidden');

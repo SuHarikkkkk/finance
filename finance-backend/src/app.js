@@ -7,6 +7,9 @@ import { transfersRouter } from './modules/transfers.js';
 import { creditCardsRouter } from './modules/creditCards.js';
 import { depositsRouter } from './modules/deposits.js';
 import { accountsRouter, articlesRouter } from './modules/accounts.js';
+import { budgetRouter } from './modules/budget.js';
+import { loansRouter } from './modules/loans.js';
+
 
 export function createApp() {
   const app = express();
@@ -16,7 +19,7 @@ export function createApp() {
   app.use((req, res, next) => {
     res.set({
       'Access-Control-Allow-Origin': origin,
-      'Access-Control-Allow-Methods': 'GET,POST,PATCH,DELETE,OPTIONS',
+      'Access-Control-Allow-Methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type',
     });
     if (req.method === 'OPTIONS') return res.status(204).end();
@@ -34,6 +37,9 @@ export function createApp() {
   app.use('/api/deposits', depositsRouter);
   app.use('/api/accounts', accountsRouter);
   app.use('/api/articles', articlesRouter);
+  app.use('/api/budget', budgetRouter);
+  app.use('/api/loans', loansRouter);
+
 
   app.use((_req, res) => res.status(404).json({ error: 'Маршрут не найден' }));
 

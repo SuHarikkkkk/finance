@@ -1,4 +1,4 @@
-<<<<<<< HEAD
+// Деньги считаем в целых копейках. Максимум суммы в схеме — 13 знаков + 2, это < 2^53.
 export function toCents(value) {
   if (value === null || value === undefined || value === '') return 0;
   const s = String(value).trim();
@@ -23,18 +23,3 @@ export function fromCents(cents) {
   const rem = String(abs % 100).padStart(2, '0');
   return `${sign}${whole}.${rem}`;
 }
-=======
-// Деньги считаем в целых копейках. Максимум суммы в схеме — 13 знаков + 2, это < 2^53.
-export function toCents(value) {
-  const m = /^(-?)(\d+)(?:\.(\d{1,2}))?$/.exec(String(value));
-  if (!m) throw new Error(`Некорректная сумма: ${value}`);
-  const cents = Number(m[2]) * 100 + Number((m[3] ?? '').padEnd(2, '0'));
-  return m[1] ? -cents : cents;
-}
-
-export function fromCents(cents) {
-  const abs = Math.abs(cents);
-  const s = `${Math.floor(abs / 100)}.${String(abs % 100).padStart(2, '0')}`;
-  return cents < 0 ? `-${s}` : s;
-}
->>>>>>> 2d39aff (сделаны текущие задачи и подключена БД)
